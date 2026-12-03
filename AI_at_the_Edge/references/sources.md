@@ -1,0 +1,9 @@
+https://techdocs.akamai.com/akamai-functions/docs/welcome
+https://techdocs.akamai.com/akamai-functions/docs/akamai-functions-and-edgeworkers-comparison
+https://techdocs.akamai.com/akamai-functions/docs/use-cases
+https://techdocs.akamai.com/akamai-functions/docs/akamai-agent-sandbox-tech-preview
+https://techdocs.akamai.com/akamai-functions/docs/quotas-and-limits
+https://techdocs.akamai.com/akamai-functions/docs/faq
+https://techdocs.akamai.com/akamai-functions/docs/webassembly-language-support-matrix
+https://techdocs.akamai.com/akamai-functions/docs/http-trigger-reference
+https://techdocs.akamai.com/akamai-functions/docs/integrate-with-property-manager
