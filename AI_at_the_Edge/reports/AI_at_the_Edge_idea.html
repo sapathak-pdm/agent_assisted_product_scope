@@ -1,0 +1,662 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI_at_the_Edge · Idea Brief</title><style>:root{--bg:#f6f7f9;--panel:#fff;--text:#1d2330;--muted:#667085;--border:#e3e6ea;--accent:#2f6fde;--chip:#eef2f7;--chip-on:#2f6fde;--chip-on-text:#fff;
+--ok:#1f8a4c;--warn:#b7791f;--fail:#c53030;--skipped:#718096;--pending:#6b46c1;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+--good:#1f8a4c;--mid:#d69e2e;--bad:#e53e3e;--track:#e9edf2}
+[data-theme=dark]{--bg:#12151b;--panel:#1a1f27;--text:#e6e9ef;--muted:#98a2b3;--border:#2a313c;--accent:#6ea0ff;--chip:#242b36;--chip-on:#6ea0ff;--chip-on-text:#0b0e13;
+--ok:#48bb78;--warn:#ecc94b;--fail:#fc8181;--skipped:#a0aec0;--pending:#b794f4;--good:#48bb78;--mid:#ecc94b;--bad:#fc8181;--track:#2a313c}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+header.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--border);padding:12px 20px}
+.title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.title h1{font-size:18px;margin:0}.meta{color:var(--muted);font-size:12px}.spacer{flex:1}
+button,select,input{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:4px 10px}
+button{cursor:pointer}button:hover{border-color:var(--accent)}button.on{background:var(--chip-on);color:var(--chip-on-text);border-color:var(--chip-on)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px;align-items:center}.controls input[type=search]{min-width:240px}
+.group{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.group>label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.chip{background:var(--chip);border:1px solid transparent;border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer;user-select:none}
+.chip.on{background:var(--chip-on);color:var(--chip-on-text)}.chip .n{opacity:.7;margin-left:4px}
+main{padding:16px 20px 60px;max-width:1240px;margin:0 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px}
+.card .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}.card .v{font-size:22px;font-weight:650;margin-top:2px}.card .s{color:var(--muted);font-size:12px;margin-top:2px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.panel h2{font-size:15px;margin:0 0 10px}.panel h3{font-size:13px;margin:12px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}
+details.box{background:var(--panel);border:1px solid var(--border);border-radius:8px;margin-bottom:10px}
+details.box>summary{padding:10px 14px;cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details.box>summary::before,details.line>summary::before{content:"▸";color:var(--muted);width:12px;display:inline-block;transition:transform .1s}
+details[open]>summary::before{transform:rotate(90deg)}
+.inner{border-top:1px solid var(--border)}details.line{border-bottom:1px solid var(--border)}details.line:last-child{border-bottom:none}
+details.line>summary{padding:7px 14px 7px 26px;cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}details.line>summary:hover{background:var(--chip)}
+.body{padding:6px 14px 12px 56px;font-size:13px}.body ul{margin:4px 0 8px;padding-left:18px}
+.lbl{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-top:6px}
+.badge{font-size:11px;padding:1px 8px;border-radius:999px;background:var(--chip);white-space:nowrap}
+.st{font-weight:650;font-size:11px;text-transform:uppercase}.st.ok,.st.answered,.st.complete{color:var(--ok)}.st.warn,.st.partial{color:var(--warn)}
+.st.fail,.st.unanswered,.st.missing{color:var(--fail)}.st.skipped,.st.not-required{color:var(--skipped)}.st.pending{color:var(--pending)}
+.mono,code{font-family:var(--mono);font-size:12px}.muted{color:var(--muted)}.small{font-size:12px}
+.bar{height:8px;background:var(--track);border-radius:999px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;border-radius:999px}
+.empty{text-align:center;color:var(--muted);padding:40px}mark{background:#ffe58a;color:#000;border-radius:2px}
+.tabs{display:flex;gap:6px;margin-top:10px}.ellip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.layout{display:grid;grid-template-columns:270px 1fr;gap:20px;padding:20px;max-width:1360px;margin:0 auto}
+nav.toc{position:sticky;top:120px;align-self:start;max-height:calc(100vh - 140px);overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px}
+nav.toc .g{font-weight:700;margin:10px 0 4px;text-transform:uppercase;font-size:11px;color:var(--muted);letter-spacing:.04em}
+nav.toc a{display:flex;justify-content:space-between;gap:6px;padding:2px 4px;border-radius:4px;color:var(--text)}nav.toc a:hover{background:var(--chip);text-decoration:none}
+nav.toc a.ed span:first-child::after{content:" ✎";color:var(--accent)}
+.badge{font-size:11px;border-radius:10px;padding:0 7px;background:var(--chip);color:var(--muted);white-space:nowrap}.badge.open{background:var(--warn);color:#fff}.badge.done{background:var(--ok);color:#fff}
+.paper{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:40px 56px;max-width:960px;font:15px/1.6 Georgia,"Times New Roman",serif}
+.paper h1{font:700 26px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:8px 0 18px}
+.paper h1.grp{font-size:22px;margin-top:38px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.paper h2{font:600 18px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:28px 0 8px;display:flex;align-items:center;gap:8px}
+.paper h3,.paper h4{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.paper table{border-collapse:collapse;width:100%;margin:10px 0;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.paper th,.paper td{border:1px solid var(--border);padding:6px 8px;vertical-align:top;text-align:left}.paper th{background:var(--chip)}
+.paper blockquote{border-left:3px solid var(--border);margin:8px 0;padding:2px 12px;color:var(--muted)}
+.cite{color:var(--muted);font-size:.82em;white-space:nowrap}
+.marker{background:color-mix(in srgb,var(--warn) 14%,transparent);border-left:3px solid var(--warn);padding:6px 10px;font:13px -apple-system,sans-serif;border-radius:4px}
+.gaps-on .marker{display:none}
+section.notes{opacity:.75;border:1px dashed var(--border);padding:4px 14px;border-radius:6px;margin-top:24px}
+section.notes::before{content:"Drafting notes · excluded from Word export unless selected";font:11px -apple-system,sans-serif;color:var(--muted)}
+.edbtn{font:12px -apple-system,sans-serif;padding:1px 8px;margin-left:auto;opacity:.55}section:hover .edbtn{opacity:1}
+.edrow{display:flex;justify-content:flex-end}
+.editor{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--accent);border-radius:6px;margin:8px 0;background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.editor .et{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap}.editor .et b{flex:1}
+.editor textarea.md{display:block;width:100%;min-height:180px;resize:vertical;border:0;border-bottom:1px solid var(--border);padding:10px 12px;font:13px/1.5 var(--mono);color:var(--text);background:var(--panel)}
+.editor .pv{padding:6px 14px;border-bottom:1px solid var(--border);font:15px/1.6 Georgia,serif;background:var(--panel)}
+.editor .cv{padding:6px 12px}.editor .cv label{display:flex;gap:6px;align-items:flex-start;margin:3px 0}.editor .cv code{font-weight:600}
+.editor .hint{padding:4px 12px 8px;color:var(--muted);font-size:12px}
+.warnline{background:color-mix(in srgb,var(--warn) 18%,transparent);padding:5px 12px;font-size:12px}
+.gap{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:6px;margin:12px 0 4px;background:color-mix(in srgb,var(--warn) 6%,var(--panel))}
+.gap>.gh{padding:6px 12px;font-weight:600;display:flex;gap:8px;align-items:center}
+.gq{padding:8px 12px;border-top:1px solid var(--border)}
+.gq .qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gq code{font:12px var(--mono);font-weight:600}
+.st{font-size:11px;border-radius:10px;padding:0 7px;color:#fff}.st.unanswered{background:var(--fail)}.st.partial{background:var(--warn)}
+.req{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:0 6px}
+.gq .qt{margin:4px 0}.gq .nt{color:var(--muted);font-size:12px;margin-bottom:4px}
+.gq textarea{width:100%;min-height:56px;resize:vertical;font:13px/1.45 -apple-system,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
+.gq textarea.dirty{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.gq textarea:disabled{opacity:.6;cursor:not-allowed}
+.banner{margin-top:8px;font-size:12px;padding:6px 10px;border-radius:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banner.live{background:color-mix(in srgb,var(--ok) 14%,transparent)}.banner.next{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.xnote{margin-top:6px;padding:5px 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 16%,transparent);font-size:12px}.banner.ro{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.banner code{font:12px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;user-select:all}.banner button{font-size:12px;padding:1px 8px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--border);padding:10px 24px;display:none;gap:12px;align-items:center;justify-content:flex-end;z-index:9;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+.savebar.show{display:flex}.savebar .primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;padding:6px 16px}
+.toast{position:fixed;right:20px;bottom:70px;background:var(--text);color:var(--panel);padding:10px 14px;border-radius:8px;max-width:460px;z-index:10;display:none;font-size:13px}
+.toast button{margin-left:6px}
+.menu{position:relative}.menu .pop{display:none;position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;width:270px;z-index:12;box-shadow:0 6px 18px rgba(0,0,0,.12);font-size:13px}
+.menu.open .pop{display:block}.pop label{display:flex;gap:6px;align-items:center;margin:4px 0}.pop button{width:100%;margin-top:6px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}.paper{padding:24px}}
+@media print{header.top,nav.toc,.savebar,.toast,.gap,.edbtn,.edrow,.editor,section.notes{display:none!important}.layout{display:block;padding:0}.paper{border:0;padding:0;max-width:none}.gaps-on .marker{display:block}body{background:#fff}}
+</style></head><body>
+<header class="top"><div class="title"><h1>📄 AI_at_the_Edge · Idea Brief</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<label class="small muted">Gaps</label><select id="gapmode"><option value="req">Required for stage</option><option value="all">All open questions</option><option value="off">Hide (reading view)</option></select>
+<div class="menu" id="expmenu"><button id="expbtn">Export ▾</button><div class="pop">
+<label><input type="checkbox" id="x-markers" checked> Include "Needs PM input" markers</label>
+<label><input type="checkbox" id="x-notes"> Include drafting notes</label>
+<button id="x-doc">Download Word (.doc)</button><button id="x-html">Download HTML</button><button id="x-print">Print / Save as PDF</button>
+<div class="small muted" style="margin-top:6px">Open the .doc in Word, then File › Save As › .docx.</div><div id="x-pending"></div></div></div>
+<button id="theme">◐</button></div>
+<div id="banner"></div></header>
+<div class="layout"><nav class="toc" id="toc"></nav><main><article class="paper gaps-on" id="doc"></article></main></div>
+<div class="savebar" id="savebar"><span id="savecount" class="small"></span><button id="discard">Discard all changes</button><button class="primary" id="save">Save</button></div>
+<div class="toast" id="toast"></div>
+<script id="data" type="application/json">{"project": "AI_at_the_Edge", "doc": {"type": "idea", "label": "Idea Brief", "title": "Idea Brief", "stem": "idea", "stage_labels": {"PB": "Idea brief", "EC": "Idea brief"}, "stage_default": "Idea", "groups": {"Idea": "IDEA", "Need": "NEED", "Proof": "PROOF", "Next": "NEXT"}, "command": "/project-scope"}, "generated": "2026-12-08T11:32:47", "exists": true, "hash": "750c02f1490e0bfe5164aef10a32deaa3ed6ca78cd0b4b54cc11453c8ff304f6", "md": "# AI_at_the_Edge - Idea Brief\n\n| Field | Value |\n|---|---|\n| **Idea Owner** | Santanu Pathak [PM] |\n| **Sponsor** | |\n| **Document Status** | First Draft [PM] |\n| **Date** | 1st December 2026 [PM] |\n| **Related Product/Program** | Akamai Inference Cloud (Oct 2025) and AI Grid (Mar 2026) (proposed) [W1][W2]; Akamai Functions (Spin/Wasm), Agent Sandbox (Tech Preview), Akamai Inference (Beta) and EdgeWorkers (proposed) [S1][S2][S4]. [PM] |\n| **Target Customer Segment** | Enterprises serving AI globally in gaming, financial services, media and retail, plus AI-native developers. [M1][M10][W2] [PM] |\n\n> ⚠️ **Needs PM input:** HDR-1.2 (Sponsor; \"TBD\" was submitted, which is a placeholder, not an answer). The idea name is also open; the heading uses the project folder name (see reports/AI_at_the_Edge_idea_status.html).\n\n# Idea\n\n## Idea Statement\nEnable Akamai's Edge platform to host VMs which can be used to deploy Functions and Akamai Inference at the edge having attached storage and custom local LLMs. [PM]\n\nIn plain words for a customer: Akamai Functions and Inference is now at the Akamai Edge, giving vast scale, security and performance for customers using it. [PM]\n\nContext (Weak): Akamai's docs describe a stack where Functions (Wasm) runs agent and application logic, the Agent Sandbox runs agent-generated code safely, and Akamai Inference (Beta) supplies models. The PM idea adds a VM layer on Edge servers to host these [S1][S3][S4]. Akamai frames the problem as a \"latency wall\" between centralized single-region inference and real-time AI (vendor positioning, Weak) [S11].\n\nConflict with documented state (Strong): today Functions runs in 25+ Akamai Cloud regions and inference runs outside Functions, so running both on Edge servers inside VMs is a new deployment model with no documented support [S3][S6]. Whether this is roadmap, a new product or an internal pilot is open.\n\n## Differentiation\n**Why Akamai [PM]:** Akamai operates a massive global edge footprint spanning more than 4,350 locations across more than 130 countries with over 1,000 Tbps of network capacity, providing high-availability, low-latency routing and origin offload during peak global traffic events. Akamai is investing in building out a full-stack AI portfolio, starting with the NVIDIA stack behind the Akamai Inference Cloud, which was announced in October 2025 and includes a revamped developer experience, AI security and runtime protection, and edge-native containers. Recent innovations include Akamai Functions, an edge-ready WebAssembly (WASM) function platform as a service (fPaaS) built from its acquisition of Fermyon in December 2025, and AI-ready adaptive threat management in App & API Protector.\n\n*Flagged differences from sources:* the PM's \"more than 4,350 locations\" differs from the \"4,400+\" in [W2][M1]; the PM figure applies. The Fermyon acquisition (Dec 2025), 130+ countries and 1,000+ Tbps are PM-stated and not in the collected sources.\n\n**Versus alternatives:**\n- Cloudflare is the nearest competitor: edge network, serverless GPU inference, agent platform (Durable Objects, Sandboxes, Agents SDK) and public per-token pricing. Workers AI and AI Gateway were unified in Aug 2026. — *Moderate* [M2][M6]; *Strong* (first-party recap) [W10]\n- Fastly does not host inference. It competes on semantic caching, AI Firewall and cost control for third-party LLM calls. — *Moderate* [M3][M8]; *Weak* [W7]\n- AWS keeps edge AI to lightweight logic (Lambda@Edge) and heavy inference in the cloud core. — *Moderate* [M5]; latency figures *Weak* [M15]\n- Google and Azure address sovereignty through on-prem and air-gapped stacks, not CDN-edge inference. — *Weak* [M14][W15]\n\n**Versus Akamai today:** Akamai already has an offer, Inference Cloud and AI Grid, with 4,400+ locations, request-level orchestration, semantic caching and Blackwell GPUs. No customers are named and no prices are published. — *Strong* (first-party, claims unverified) [W1][W2]; *Moderate* [M1][M7]. Akamai says centralized infrastructure stays best for training and frontier models. — *Strong* [W2]\n\nEdgeWorkers (V8, CDN pipeline, every edge node) is the \"traffic controller\". Functions (Wasm/Spin, Akamai Cloud regions) is the \"application server\" for logic, APIs and AI inference endpoints. They are complementary. — *Strong* [S2][S3] Functions inherits Akamai CDN, API Acceleration and App & API Protector integration, can serve as a Property origin, and builds on open standards (Spin, Wasmtime, WASI). — *Strong* [S1][S2][S7][S9] The Agent Sandbox claims instant-start Wasm isolation, pay-per-invocation pricing and deny-by-default networking, works with any OpenAI-compatible model and integrates with Akamai Inference (Beta). Claims are unverified and unpriced. — *Weak* (vendor claims); *Strong* (OpenAI compatibility) [S4]\n\nPossible differentiators (Weak, need validation): footprint scale, one provider across edge and core, built-in security and governance, transparent pricing (only Cloudflare publishes prices), and in-region inference for sovereignty buyers without customer-owned hardware [M1][M2][M3][M12][M14]. Akamai's paper says global leaders are about twice as likely to adopt multiregion or hybrid distribution (vendor-run, no method; Weak) [S11].\n\n# Need\n\n## Problem / Opportunity\nInference spend passes training in 2026 ($23.3B vs $19B) and is distributed and latency-sensitive. — *Moderate* [W4]. Agentic tasks use 5–30x more tokens than a chat query, so cost per task rises even as per-token cost falls. — *Moderate* [W3][W4]. More than 40% say cloud AI spend exceeds projections (vendor-sponsored, n=203). — *Moderate* [M12]\n\nBuyers report peak latency misses (50%) and weak unit-economics visibility (77%, confirmed by the Akamai paper; 88.4% in a different sample). — *Weak* (vendor-run) [M9][S11]. Production GenAI is described as held to under 250 ms and 99.9+% availability, and 60% say proximity to users is critical, but most use single-region clouds. — *Weak* [S11]\n\n**Unverified caveat:** the earlier claim that \"64% need sub-250 ms\" [M9] is *Weak* (unverified, conflicting). In [S11], 64% is the share using dynamic routing/fallback, and no percentage is given for the 250 ms target. Do not cite it as validated demand.\n\nOther signals:\n- Agent and bot traffic is growing (DataDome: +41.5% QoQ to about 25B requests), creating a need for agent identity and policy at the CDN layer. — *Moderate* [W6]. Caution: AI-specific requests were about 1.7% of DataDome customer traffic. — *Moderate* [W6]; *Weak* [W18]\n- Developers building AI app builders, code-execution tools and multi-tenant SaaS need to run agent-written code without review. — *Moderate* [S4]\n- EdgeWorkers is \"intentionally constrained\", leaving heavier edge logic without a CDN-adjacent home. Functions fills that gap. — *Strong* [S2][S3]\n- Opportunity framing: the edge as a control and cost layer (caching, routing, token budgets, AI firewall) as well as a place to run models. — *Weak* [W2][W7][W10]\n- Only 29% of CISOs report comprehensive agent controls (vendor survey). — *Weak* [W8]\n- Edge AI use is about 10% of enterprises in 2025 and above two-thirds by 2029 (Gartner), but the forecast covers edge broadly, not CDN edge. The edge AI market is about $30B (2026e), mostly hardware. CDN-edge inference is unsized. — *Moderate* [W5][M4]; *Weak* [M13]\n\nWho feels it most, how often, and the quantified cost today are only partly evidenced: organizations scaling AI globally are most likely to need sub-250 ms (80% vs 48.8% of API-first; origin sample unverified, *Weak* [M9]), and no source quantifies cost per customer.\n\n> ⚠️ **Needs PM input:** NEED-1.2, NEED-1.3 (partial; the one-line problem statement is also open) (see reports/AI_at_the_Edge_idea_status.html)\n\n## Target Customer\n**Segment [PM]:** Enterprises serving AI globally in gaming, financial services, media and retail, plus AI-native developers. [M1][M10][W2]\n\n**Buying role [PM]:** CIO, CTOs like profiles are the key enterprise buying roles. The using role was not stated.\n\nSupporting evidence:\n- Akamai's stated verticals are gaming (NPCs, sub-50 ms inference), financial services (personalization, fraud), media (transcoding, dubbing), retail (in-store AI) and physical AI. No named customers. — *Moderate* [M1][W1][W2]\n- Developers and AI-native companies lead Cloudflare's segment (an AI company signed an $11M one-year Workers contract). — *Moderate* [M10]\n- A $200M, four-year multi-thousand-GPU agreement shows at least one large buyer of dedicated capacity (unnamed). — *Moderate* [M1][W2]\n- Functions users are developers who build with Spin and deploy with `spin aka deploy`. The Sandbox targets AI app builders, code-execution tools and multi-tenant SaaS. — *Strong* [S1][S4]\n- Team accounts carry contract-defined limits, with custom limits via an Akamai representative, which suggests a sales-assisted enterprise motion. — *Moderate* [S5][S6]\n- Regulated, sovereignty-driven buyers (government, finance, healthcare) are the target of Google and Azure on-prem stacks; European residency pressure matters. — *Weak* [M14][W5][W19]\n- Top buying criteria in a vendor survey: privacy and sovereignty 53%, latency 43%, TCO 40%. Another source ranks latency first (see Risks & Unknowns). — *Moderate* [M12]\n- Developers prefer API-level access to GPU rental. — *Weak* [W11][W12]\n- Docs list illustrative verticals only; no named customers. — *Weak* [S3]. The Akamai paper's respondent profile is not visible, so it does not identify a segment. — *Weak* [S11]\n\n> ⚠️ **Needs PM input:** NEED-2.2 (using role) (see reports/AI_at_the_Edge_idea_status.html)\n\n# Proof\n\n## Hypotheses\nThese are candidate hypotheses carried from the draft. They are not PM-confirmed and the docs offer no data for either (*Weak* [S4][S5]).\n\n- Hypothesis (a): agent builders will pay for Wasm-isolated execution if start time and price beat container sandboxes. [PM]\n- Hypothesis (b): Functions-hosted agent logic plus Akamai Inference (Beta) can meet a latency target the PM sets. [PM]\n- Hypothesis (c): teams that lack unit-level cost tracking (77% per [S11]) would value built-in cost visibility, and teams using dynamic routing/fallback (64% per [S11]) would value resilient multi-model routing. Both need independent validation. — *Weak* [S11]\n\n> ⚠️ **Needs PM input:** PROOF-1.2 (the PM's own riskiest assumptions about customer, value and feasibility), and PROOF-1.1 confirmation or rewrite (see reports/AI_at_the_Edge_idea_status.html)\n\n## Early Evidence\nEvidence is thin and mostly vendor-sourced. Strength labels follow each item.\n\n- Akamai launched Inference Cloud (Oct 2025, 20 initial GPU locations) and AI Grid (Mar 2026). The $200M cluster agreement is the only disclosed commercial proof, with no quantified latency or cost results, named customers or pricing. — *Strong* (that the evidence is thin) [W1][W2]; *Moderate* [M1]\n- Product maturity: Sandbox Tech Preview, Cron Tech Preview, KV Limited availability, Akamai Inference Beta (Sandbox page updated 2026-11-20). — *Strong* [S1][S4][S5]\n- Documented Functions limits: Standard tier 20 MiB memory, 500 ms CPU, 15 s wall time; Extended 128 MiB, 1000 ms, 30 s. Sandbox steps are about one minute. Functions runs in \"more than 25\" regions (no list). — *Strong* [S4][S5]; *Moderate* [S6]\n- No Functions latency percentiles, cold-start figures, adoption counts or pricing appear in the docs. The only latency figure is an illustrative \"under 50 ms\" session-validation example. — *Strong* (absence) / *Weak* (example) [S3][S6]\n- Gaming \"sub-50 ms inference\" is Akamai's only quantified inference latency claim. — *Weak* [W2]\n- Cloudflare Q3 2026: revenue $782.5M (+39%), agentic workloads cited, inference revenue undisclosed. — *Moderate* [M10]. Fastly Q4 2025 revenue $172.6M (+23%). — *Weak* [W17][W7]\n- Pricing reference: Cloudflare Llama 3.1 8B FP8 Fast at $0.045 in / $0.384 out per million tokens; rates can change quickly. — *Strong* [M2]; *Weak* [W12]\n- Demand surveys (Akamai n=200 x2, Cloudian n=203, Google/Omdia) are all vendor-linked. The n=200 figure cannot be verified from [S11], which shows no method or sample size. — *Weak* [M9][M11][M12][S11]\n- Akamai paper figures (landing view only, vendor-run): 60% proximity critical, 64% dynamic routing/fallback, 77% lack unit-cost tracking. The 77% matches [M9]; the \"64% need sub-250 ms\" claim is unverified and conflicting. — *Weak* [S11][M9]\n- Developer evidence of edge inference limits: variable first-token latency, limited catalog, no published p50/p95. — *Weak* [W14][W12]\n- The Gartner reprint [S10] returned HTTP 403 and was not read; no analyst evidence is drawn from it. — *Strong* (that it was not read) [S10]\n- Gap: no independent customer proof of paid CDN-edge inference adoption; no named customer case was found. — *Strong* (absence) [W2][S3]\n\n## Risks & Unknowns\n**Risks**\n- Market size: hardware-heavy definitions inflate \"edge AI\". The CDN-edge inference segment is likely much smaller and unsized. — *Moderate* [M4]; *Weak* [M13]\n- Frontier and large models stay centralized, capping the edge-inference share. — *Strong* [W2]; *Moderate* [M1]\n- Competitive: Cloudflare leads developer mindshare and the platform bundle; Fastly offers control without GPU capex; hyperscalers hold enterprise on-prem and telco edge. — *Moderate* [M6][M10]; *Weak* [W7][W15]. Semantic caching and gateways can cut cloud LLM costs without edge GPUs. — *Weak* [M3]\n- Demand: many enterprise use cases tolerate 250-500 ms, and sub-millisecond edge AI may not pay back. — *Weak* [M9][M16]. Vendor-sourced demand data may overstate demand. — *Weak* [M3][M9][M12]\n- Evidence risk: the \"64% need sub-250 ms\" figure [M9] is unverified and conflicts with [S11]. — *Weak*\n- Security: silent cloud fallback can break edge sovereignty (*Moderate* [W9]); agent identity spoofing and undeclared agentic browsers evade crawler-name controls (+45% Feb-Jul 2026) (*Moderate* [W6]; *Weak* [W22]); prompt injection and data leakage are top agent risks (*Weak* [W8][W16]).\n- Technical and maturity: preview and beta labels, no GA date or pricing, undated plans for microVM and long-running stateful Sandbox components. — *Strong* [S4][S6]. Memory of 20-128 MiB, a 128 MiB bundle cap and 20 deploys per account per hour rule out hosting models in Functions. Other limits: 50 functions per account, 10,000 subrequests per minute per Function, KV 50 writes/s, no managed PostgreSQL or Redis yet. — *Strong* [S2][S5]\n- Footprint gap: Functions runs in 25+ Akamai Cloud regions while EdgeWorkers and AI Grid cite thousands of locations. Only the HTTP trigger is supported and Cron jobs are not guaranteed on time. — *Strong* [S2][S5][S6][S8]\n- Capacity and price: few GPUs per POP at distributed sites; per-model price volatility and complex usage billing. — *Weak* [W12][W14]\n\n**Research conflicts (unresolved)**\n- Inference on Functions: [S2] lists \"AI inference\" and \"AI inference endpoints\" as Functions workloads, while [S3] says \"inference itself runs outside of functions\". Reading: Functions hosts the endpoint and calling logic, not the model. Needs PM or Akamai confirmation.\n- Wall time: [S2] says \"30 seconds default, extendable\" while [S5] gives Standard 15 s and Extended 30 s. [S5] governs until confirmed.\n- Footprint: Functions in 25+ cloud regions [S6], EdgeWorkers on all edge locations [S2], AI Grid at 4,400+ locations [W2][M1]. These are different layers. The PM's 4,350+ differs from 4,400+ (PM figure shown).\n- Limits: [S4] says Sandbox CPU and memory limits exist but gives no values; [S5] gives Functions limits only.\n- Survey figure: \"64% need sub-250 ms\" [M9] vs [S11] (64% = dynamic routing/fallback). Unverified.\n- Buying criteria: privacy/sovereignty first (Cloudian 53%) vs latency first (blog framework). — [M12][M16]\n- Sub-250 ms need: 80% (global-scale organizations) vs 48.8% (API-first). — [M9]\n- \"Edge AI\" in analyst forecasts means devices and sites, whereas Akamai means CDN-edge GPUs. — [W5][W2]\n- Cloudflare pricing from third parties conflicts; the first-party table [M2] governs over [W12][M16]. Bot share: 57.5% automated vs about 1.7% AI-specific. — [W18][W6]\n\n**Unknowns**\n- Is the VM-on-Edge-servers idea roadmap, a new product or an internal pilot? What VM resources (storage, GPU) exist on Edge servers? [S3][S6]\n- Sources for the PM-stated 4,350+ locations, 130+ countries, 1,000+ Tbps and the Fermyon acquisition.\n- Where the 64% sub-250 ms figure comes from; whether [M9] and [S11] are the same survey; independent validation of 60%, 64% and 77%. Full paper (method, n, respondents) needed. [S11][M9]\n- Gartner reprint content [S10] (403).\n- Named, quantified customer cases for CDN-edge inference; sizing of the CDN-edge inference segment; published latency percentiles and cost per token. [M1][W2][S3][M4][M13][W12][W14]\n- Akamai pricing and packaging (Functions, Sandbox, Inference Beta); what exactly Akamai Inference (Beta) is; how Functions, Sandbox, Inference Cloud and AI Grid fit as one architecture; GA status and cold starts; Functions region list and sovereignty fit; whether the Standard tier suffices for agent logic. [S1][S4][S5][S6][W2]\n- Regulations that require in-region inference, and which agentic use cases need the edge rather than centralized orchestration. [W19][M6]\n- Not collected or not covered: AWS, Google and Azure edge pricing and GPU availability; Akamai vs Cloudflare benchmarks; per-vendor compliance features; other competitors (Vercel, Netlify, Fly.io, Lumen, Equinix, telco edge); primary sources behind 403 or snippet-only results. [M5][M14][M9][M11][W3][W18][S10]\n\n# Next\n\n## Next Experiments\n**Cheapest next step [PM]:** Candidate experiment 1: Deploy a VM on few Edge servers and install Akamai Functions on them. Have internal Akamai Functions based applications use them to measure end-to-end latency, performance and related security. Candidate experiment 2: deploy a sample agent to the Sandbox with an OpenAI-compatible model and Akamai Inference (Beta) to measure end-to-end latency and step duration against the Standard and Extended tiers. In parallel, compare the current Sandbox limits, Inference (Beta) terms and pricing. [S4][S5]\n\n**Who [PM]:** Potential built Teams: Edge Servers, Akamai Functions, STG, Mapper.\n\nAlso proposed (Weak): obtain the full \"State of AI Inference 2026\" report (method, n, respondent profile) and the Gartner reprint via authenticated access or a PM-supplied copy in `references/`, then re-run references research. [S10][S11]\n\n> ⚠️ **Needs PM input:** NEXT-1.2 (by-when, and the result that would change the decision) (see reports/AI_at_the_Edge_idea_status.html)\n\n## Recommendation\n**Pursue.** This is the PM's recommendation and decision. [PM]\n\nFor context, the docs alone support only a \"validate before committing\" stance because key products are in preview or beta (*Weak* [S4]). This is not the PM's reasoning.\n\n> ⚠️ **Needs PM input:** NEXT-2.2 (reasoning and what would change the recommendation; none recorded) (see reports/AI_at_the_Edge_idea_status.html)\n\n---\n## Drafting notes (remove before sharing)\n- Context used: v5 · Stage: Idea (snapshot stage blank; default used) · Generated: 2026-12-08\n- Answered 17 · Partial 5 · Unanswered 3 (all sections required; 25 questions incl. 6 header; template sections only: 12 / 5 / 2)\n- Heading uses the project folder name because Idea name is blank in the Snapshot.\n", "scope_version": 3, "in_sync": true, "context_version": "v5", "run": "R-20261208-112918-scope", "summary": {"stage": "PB", "required_pct": 78, "overall_pct": 78, "groups": {"Header": 83, "Idea": 100, "Need": 70, "Proof": 75, "Next": 62}, "counts": {"answered": 17, "partial": 5, "unanswered": 3}, "required_counts": {"answered": 17, "partial": 5, "unanswered": 3}, "total": 25, "required_total": 25}, "last_run": {"ts": "2026-12-08T11:32:47", "run": "R-20261208-112918-scope", "context_version": "v5", "stage": "Idea", "doc_type": "idea", "scope_file": "scopes/AI_at_the_Edge_idea.md", "sections": [{"id": "HDR-1", "group": "Header", "name": "Document header", "stage": "PB", "questions": [{"id": "HDR-1.1", "text": "Idea Owner?", "status": "answered", "evidence": ["PM"], "note": ""}, {"id": "HDR-1.2", "text": "Sponsor?", "status": "unanswered", "evidence": [], "note": "Sponsor submitted as TBD (placeholder); open"}, {"id": "HDR-1.3", "text": "Document Status?", "status": "answered", "evidence": ["PM"], "note": ""}, {"id": "HDR-1.4", "text": "Date?", "status": "answered", "evidence": ["PM"], "note": ""}, {"id": "HDR-1.5", "text": "Related Product/Program?", "status": "answered", "evidence": ["PM", "W1", "W2", "S1", "S2", "S4"], "note": ""}, {"id": "HDR-1.6", "text": "Target Customer Segment?", "status": "answered", "evidence": ["PM", "M1", "M10", "W2"], "note": ""}], "pct": 83, "required": true, "state": "partial"}, {"id": "IDEA-1", "group": "Idea", "name": "Idea Statement", "stage": "PB", "questions": [{"id": "IDEA-1.1", "text": "What is the idea in one or two sentences?", "status": "answered", "evidence": ["PM"], "note": "Idea has no documented support (Functions in 25+ cloud regions); roadmap/product/pilot status open"}, {"id": "IDEA-1.2", "text": "How would you describe it to a customer in plain words?", "status": "answered", "evidence": ["PM"], "note": ""}], "pct": 100, "required": true, "state": "complete"}, {"id": "IDEA-2", "group": "Idea", "name": "Differentiation", "stage": "PB", "questions": [{"id": "IDEA-2.1", "text": "How is this different from what exists today at Akamai and from alternatives in the market?", "status": "answered", "evidence": ["M2", "M3", "M5", "M6", "W2", "S2", "S3", "S4"], "note": ""}, {"id": "IDEA-2.2", "text": "Why would we be the one to do it?", "status": "answered", "evidence": ["PM"], "note": "4,350+ differs from sourced 4,400+; 130+ countries, 1,000+ Tbps and Fermyon acquisition unsourced"}], "pct": 100, "required": true, "state": "complete"}, {"id": "NEED-1", "group": "Need", "name": "Problem / Opportunity", "stage": "PB", "questions": [{"id": "NEED-1.1", "text": "What customer problem or market opportunity does this address?", "status": "answered", "evidence": ["W3", "W4", "M12", "S2", "S3", "S4"], "note": ""}, {"id": "NEED-1.2", "text": "Who feels it most, and how often?", "status": "partial", "evidence": ["M9", "S11"], "note": "Only Weak vendor-run survey evidence on who feels it most; frequency not quantified; 64% sub-250 ms unverified"}, {"id": "NEED-1.3", "text": "What is it costing them today?", "status": "partial", "evidence": ["M12", "W4"], "note": "No quantified customer cost today; only spend-over-projection signal"}], "pct": 67, "required": true, "state": "partial"}, {"id": "NEED-2", "group": "Need", "name": "Target Customer", "stage": "PB", "questions": [{"id": "NEED-2.1", "text": "Which customers or segments would use this first?", "status": "answered", "evidence": ["PM", "M1", "W2", "M10", "S1", "S4"], "note": "No named customers"}, {"id": "NEED-2.2", "text": "What role makes the buying and the using decision?", "status": "partial", "evidence": ["PM"], "note": "Buying role given (CIO, CTO); using role not stated"}], "pct": 75, "required": true, "state": "partial"}, {"id": "PROOF-1", "group": "Proof", "name": "Hypotheses", "stage": "PB", "questions": [{"id": "PROOF-1.1", "text": "What must be true for this idea to work?", "status": "partial", "evidence": ["PM", "S4", "S5"], "note": "Submitted text is identical to unchanged candidate hypothesis (a); not PM-confirmed"}, {"id": "PROOF-1.2", "text": "Which assumptions about the customer, the value and the feasibility are the riskiest?", "status": "unanswered", "evidence": [], "note": "PM's own riskiest assumptions on customer, value and feasibility still open; PROOF-1.2 text equals candidate (b)"}], "pct": 25, "required": true, "state": "partial"}, {"id": "PROOF-2", "group": "Proof", "name": "Early Evidence", "stage": "PB", "questions": [{"id": "PROOF-2.1", "text": "What signals support the idea so far: customer conversations, usage data, incidents, analyst or market views?", "status": "answered", "evidence": ["W1", "W2", "M1", "M10", "S4", "S5", "S11"], "note": "No customer conversations or usage data"}, {"id": "PROOF-2.2", "text": "How strong is each signal?", "status": "answered", "evidence": ["W1", "W2", "M9", "S11", "S10"], "note": "Strength labels given for each signal"}], "pct": 100, "required": true, "state": "complete"}, {"id": "PROOF-3", "group": "Proof", "name": "Risks & Unknowns", "stage": "PB", "questions": [{"id": "PROOF-3.1", "text": "What could make this fail: technical, commercial, legal, competitive, timing?", "status": "answered", "evidence": ["M4", "W2", "M6", "S4", "S5", "S6", "W9"], "note": ""}, {"id": "PROOF-3.2", "text": "What do we not yet know?", "status": "answered", "evidence": ["S10", "S11", "M9", "W2"], "note": "Open questions listed from context section 5"}], "pct": 100, "required": true, "state": "complete"}, {"id": "NEXT-1", "group": "Next", "name": "Next Experiments", "stage": "PB", "questions": [{"id": "NEXT-1.1", "text": "What is the cheapest next step to test the riskiest hypothesis?", "status": "answered", "evidence": ["PM", "S4", "S5"], "note": ""}, {"id": "NEXT-1.2", "text": "Who does it, by when, and what result would change the decision?", "status": "partial", "evidence": ["PM"], "note": "Teams named; by-when and decision-changing result not stated"}], "pct": 75, "required": true, "state": "partial"}, {"id": "NEXT-2", "group": "Next", "name": "Recommendation", "stage": "PB", "questions": [{"id": "NEXT-2.1", "text": "Pursue, park or kill?", "status": "answered", "evidence": ["PM"], "note": "Pursue"}, {"id": "NEXT-2.2", "text": "What is the reasoning, and what would change it?", "status": "unanswered", "evidence": [], "note": "No PM reasoning or change conditions recorded; docs only support validate-before-committing (Weak, S4)"}], "pct": 50, "required": true, "state": "partial"}], "warnings": [], "scope_version": 3, "summary": {"stage": "PB", "required_pct": 78, "overall_pct": 78, "groups": {"Header": 83, "Idea": 100, "Need": 70, "Proof": 75, "Next": 62}, "counts": {"answered": 17, "partial": 5, "unanswered": 3}, "required_counts": {"answered": 17, "partial": 5, "unanswered": 3}, "total": 25, "required_total": 25}}, "pending_pm_inputs": 0, "live": null, "links": {"status": "reports/AI_at_the_Edge_idea_status.html", "evaluation": "reports/AI_at_the_Edge_evaluation.html", "brief": "AI_at_the_Edge_brief.html"}}</script>
+<script>/* scope_engine.js: the single implementation of scope-document parsing, rendering and PM edits.
+   Injected into reports/<P>_scope.html by pm.py (render_str) and loadable in Node for tests.
+   Pure functions only: no DOM, no file access. Callers (the page) handle hashing and I/O. */
+(function (root) {
+  'use strict';
+  // Per-project-type settings (scope | idea | outcome). Pages call configure(D.doc) first; defaults = scope.
+  const GROUPS = { Why: 'WHY', Who: 'WHO', What: 'WHAT', How: 'HOW', When: 'WHEN' };
+  const CFG = { type: 'scope', label: 'Scope', stem: 'scope', command: '/project-scope' };
+  function configure(doc) {
+    if (!doc) return CFG;
+    Object.assign(CFG, { type: doc.type || CFG.type, label: doc.label || CFG.label, stem: doc.stem || CFG.stem, command: doc.command || CFG.command });
+    if (doc.groups && Object.keys(doc.groups).length) { Object.keys(GROUPS).forEach(k => delete GROUPS[k]); Object.assign(GROUPS, doc.groups); }
+    return CFG;
+  }
+  const SCORE = { answered: 1, partial: 0.5, unanswered: 0 };
+  const MARKER_RE = /Needs PM input:\*{0,2}\s*([A-Z]+-\d+\.\d+(?:\s*,\s*[A-Z]+-\d+\.\d+)*)/;
+  const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+  const HR_RE = /^\s*(-{3,}|\*{3,})\s*$/;
+  const TSEP_RE = /^\s*\|?\s*:?-{2,}/;
+  const MAX_ANSWER = 4000;
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#x27;' }[c]));
+  const norm = s => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const pad = n => String(n).padStart(2, '0');
+  const nowIso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  const runId = (d = new Date()) => `R-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-scope-edit`;
+  const isMarker = l => l.trim().startsWith('>') && MARKER_RE.test(l);
+  const stripComments = t => t.replace(/<!\-\-[\s\S]*?\-\->/g, '');
+
+  // Python round(): half to even, so JS and pm.py agree on every percentage.
+  function pyRound(x) { const f = Math.floor(x), d = x - f; if (Math.abs(d - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1; return Math.round(x); }
+
+  // ------------------------------------------------------------- scoring (mirror of pm.py score_run)
+  function scoreRun(rec) {
+    const secs = rec.sections, stage = String(rec.stage || '').includes('EC') ? 'EC' : 'PB';
+    const pct = qs => qs.length ? pyRound(100 * qs.reduce((a, q) => a + (SCORE[q.status] || 0), 0) / qs.length) : 0;
+    secs.forEach(s => {
+      s.pct = pct(s.questions); s.required = s.stage === 'PB' || stage === 'EC';
+      s.state = s.pct === 100 ? 'complete' : (s.pct > 0 ? 'partial' : 'missing');
+    });
+    const allq = secs.flatMap(s => s.questions), reqq = secs.filter(s => s.required).flatMap(s => s.questions), groups = {};
+    secs.forEach(s => { (groups[s.group] = groups[s.group] || []).push(...s.questions); });
+    const count = qs => Object.fromEntries(Object.keys(SCORE).map(k => [k, qs.filter(q => q.status === k).length]));
+    rec.summary = {
+      stage, required_pct: pct(reqq), overall_pct: pct(allq),
+      groups: Object.fromEntries(Object.entries(groups).map(([g, qs]) => [g, pct(qs)])),
+      counts: count(allq), required_counts: count(reqq), total: allq.length, required_total: reqq.length,
+    };
+    return rec;
+  }
+
+  // ------------------------------------------------------------- splitting the raw markdown into segments
+  // Segments are contiguous [start,end) line ranges that together cover every line, so unchanged
+  // segments are written back byte-for-byte. Headings inside HTML comments are ignored.
+  function split(md, lastRun) {
+    const lines = md.split('\n');
+    const idx = {};
+    ((lastRun && lastRun.sections) || []).forEach(s => { if (s.id !== 'HDR-1') idx[s.group + '|' + norm(s.name)] = s; });
+    const segs = []; let group = null, title = null, inC = false;
+    let cur = { kind: 'header', key: 'HDR-1', id: 'HDR-1', name: 'Document header', group: 'Header', start: 0, heading: false };
+    const close = i => { cur.end = i; segs.push(cur); };
+    lines.forEach((line, i) => {
+      const wasC = inC;
+      if (!inC) { const o = line.lastIndexOf('<!-' + '-'); if (o >= 0 && line.indexOf('--' + '>', o) < 0) inC = true; }
+      else if (line.includes('--' + '>')) inC = false;
+      if (wasC) return;
+      const m1 = /^# (.+?)\s*$/.exec(line), m2 = /^## (.+?)\s*$/.exec(line);
+      if (m1 && Object.prototype.hasOwnProperty.call(GROUPS, m1[1])) {
+        close(i); group = m1[1];
+        segs.push({ kind: 'group', key: 'G:' + group, id: GROUPS[group], name: group, group, start: i, end: i + 1, heading: true });
+        cur = { kind: 'extra', key: 'X:' + group + ':', id: null, name: '', group, start: i + 1, heading: false };
+        return;
+      }
+      if (m1 && group === null && title === null) {
+        title = m1[1];
+        if (i > 0) { cur.kind = 'pre'; cur.key = 'PRE'; close(i); }
+        segs.push({ kind: 'title', key: 'TITLE', name: title, start: i, end: i + 1, heading: true });
+        cur = { kind: 'header', key: 'HDR-1', id: 'HDR-1', name: 'Document header', group: 'Header', start: i + 1, heading: false };
+        return;
+      }
+      if (m2 && group) {
+        close(i);
+        const name = m2[1], sec = idx[group + '|' + norm(name)];
+        const kind = norm(name).startsWith('drafting notes') ? 'notes' : (sec ? 'section' : 'extra');
+        cur = { kind, key: sec ? sec.id : 'X:' + group + ':' + norm(name), id: sec ? sec.id : null, name, group, start: i, heading: true };
+      }
+    });
+    close(lines.length);
+    // keep keys unique (a repeated extra heading gets a suffix)
+    const seen = {};
+    segs.forEach(s => { if (seen[s.key]) s.key += '#' + (++seen[s.key]); else seen[s.key] = 1; });
+    return { lines, title, segs };
+  }
+
+  const bodyLines = (lines, s) => lines.slice(s.start + (s.heading ? 1 : 0), s.end);
+  function trimBlank(arr) { let a = 0, b = arr.length; while (a < b && !arr[a].trim()) a++; while (b > a && !arr[b - 1].trim()) b--; return arr.slice(a, b); }
+  // Text shown in a section's editor: the body without the managed "Needs PM input" marker lines.
+  const editText = (lines, s) => trimBlank(bodyLines(lines, s).filter(l => !isMarker(l))).join('\n');
+
+  // ------------------------------------------------------------- markdown → HTML (small, dependency-free)
+  function inline(s) {
+    s = esc(s); const codes = [];
+    s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\x00' + (codes.length - 1) + '\x00'; });
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])/g, '<em>$1</em>');
+    s = s.replace(/(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)/g, '<em>$1</em>');
+    s = s.replace(/\[((?:S|M|W|V)\d+(?:[–-](?:S|M|W|V)?\d+)?|PM[^\]]*)\]/g, '<span class="cite">[$1]</span>');
+    return s.replace(/\x00(\d+)\x00/g, (m, i) => '<code>' + codes[+i] + '</code>');
+  }
+  function cells(row) { let r = row.trim(); if (r.startsWith('|')) r = r.slice(1); if (r.endsWith('|')) r = r.slice(0, -1); return r.split(/(?<!\\)\|/).map(c => c.trim()); }
+  function listHtml(items) {
+    const out = [], stack = [];
+    items.forEach(([ind, ordered, text]) => {
+      const tag = ordered ? 'ol' : 'ul';
+      while (stack.length && ind < stack[stack.length - 1][0]) out.push(`</li></${stack.pop()[1]}>`);
+      if (!stack.length || ind > stack[stack.length - 1][0]) { out.push(`<${tag}>`); stack.push([ind, tag]); } else out.push('</li>');
+      out.push('<li>' + text.split('\n').map(inline).join('<br>'));
+    });
+    while (stack.length) out.push(`</li></${stack.pop()[1]}>`);
+    return out.join('');
+  }
+  const blockStart = (line, nxt) => /^#{1,6}\s/.test(line) || HR_RE.test(line) || line.trim().startsWith('>') || LIST_RE.test(line) ||
+    (line.trim().startsWith('|') && nxt != null && TSEP_RE.test(nxt));
+  function mdToHtml(lines) {
+    if (typeof lines === 'string') lines = stripComments(lines).split('\n');
+    const out = [], n = lines.length; let i = 0;
+    while (i < n) {
+      const line = lines[i], s = line.trim(), nxt = i + 1 < n ? lines[i + 1] : null;
+      if (!s) { i++; continue; }
+      let m = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (m) { const lv = m[1].length; out.push(`<h${lv}>${inline(m[2])}</h${lv}>`); i++; continue; }
+      if (HR_RE.test(line)) { out.push('<hr>'); i++; continue; }
+      if (s.startsWith('|') && nxt != null && TSEP_RE.test(nxt)) {
+        const head = cells(line); i += 2; const rows = [];
+        while (i < n && lines[i].trim().startsWith('|')) rows.push(cells(lines[i++]));
+        out.push('<table><thead><tr>' + head.map(c => `<th>${inline(c)}</th>`).join('') + '</tr></thead><tbody>' +
+          rows.map(r => '<tr>' + r.map(c => `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</tbody></table>');
+        continue;
+      }
+      if (s.startsWith('>')) {
+        const q = [];
+        while (i < n && lines[i].trim().startsWith('>')) q.push(lines[i++].replace(/^\s*>\s?/, ''));
+        const mk = MARKER_RE.exec(q.join(' '));
+        if (mk) { const ids = mk[1].split(',').map(x => x.trim()).join(', '); out.push(`<p class="marker" data-ids="${esc(ids)}">&#9888;&#65039; <strong>Needs PM input:</strong> ${esc(ids)}</p>`); }
+        else out.push('<blockquote>' + mdToHtml(q) + '</blockquote>');
+        continue;
+      }
+      if (LIST_RE.test(line)) {
+        const items = [];
+        while (i < n) {
+          const lm = LIST_RE.exec(lines[i]);
+          if (lm) items.push([lm[1].replace(/\t/g, '    ').length, /\d/.test(lm[2][0]), lm[3]]);
+          else if (lines[i].trim() && /^[ \t]/.test(lines[i]) && items.length) items[items.length - 1][2] += '\n' + lines[i].trim();
+          else break;
+          i++;
+        }
+        out.push(listHtml(items)); continue;
+      }
+      const para = [s]; i++;
+      while (i < n && lines[i].trim() && !blockStart(lines[i], i + 1 < n ? lines[i + 1] : null)) para.push(lines[i++].trim());
+      out.push('<p>' + para.map(inline).join(' ') + '</p>');
+    }
+    return out.join('\n');
+  }
+
+  // ------------------------------------------------------------- blocks for the page
+  function blocks(md, lastRun) {
+    const { lines, title, segs } = split(md, lastRun);
+    const meta = {}; ((lastRun && lastRun.sections) || []).forEach(s => { meta[s.id] = s; });
+    const out = [];
+    segs.forEach(sg => {
+      if (sg.kind === 'pre' || sg.kind === 'title') return;
+      const b = { key: sg.key, kind: sg.kind, id: sg.id, name: sg.name, group: sg.group };
+      if (sg.kind !== 'group') {
+        b.html = mdToHtml(stripComments(bodyLines(lines, sg).join('\n')));
+        b.edit = editText(lines, sg);
+        if (sg.kind === 'extra' && !b.html.trim() && !sg.name) return;
+      }
+      const m = sg.id && meta[sg.id];
+      if (m && sg.kind !== 'group') Object.assign(b, {
+        stage: m.stage, required: m.required, pct: m.pct,
+        open: m.questions.filter(q => q.status !== 'answered').map(q => ({ id: q.id, text: q.text, status: q.status, note: q.note || '' })),
+      });
+      out.push(b);
+    });
+    return { title: title || null, blocks: out };
+  }
+
+  // ------------------------------------------------------------- applying PM changes
+  function insertPmBullet(lines, start, end, bullet) {
+    for (let i = start; i < end; i++) {
+      if (lines[i].startsWith('**PM input')) {
+        let j = i + 1;
+        while (j < end && (lines[j].startsWith('- ') || lines[j].startsWith('  '))) j++;
+        lines.splice(j, 0, ...bullet); return;
+      }
+    }
+    let at = end, found = false;
+    for (let i = start; i < end; i++) if (MARKER_RE.test(lines[i])) { at = i; found = true; break; }
+    if (!found) while (at - 1 > start && (!lines[at - 1].trim() || /^\s*-{3,}\s*$/.test(lines[at - 1]))) at--;
+    const block = (at > 0 && lines[at - 1].trim() ? [''] : []).concat(['**PM input:**'], bullet, ['']);
+    lines.splice(at, 0, ...block);
+  }
+  const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  /* changes = { answers: {qid: text}, edits: {segKey: newText}, covers: {qid: true} }
+     covers = open questions the PM says their section edit answers (only valid for edited sections).
+     Returns { text, answered:[qid], covered:[qid], edited:[{key,id,name,group,text}] } or throws Error. */
+  function applyChanges(md, lastRun, changes) {
+    const { lines, segs } = split(md, lastRun);
+    const qmap = {};
+    lastRun.sections.forEach(s => s.questions.forEach(q => { qmap[q.id] = { q, sec: s }; }));
+    const segBy = Object.fromEntries(segs.map(s => [s.key, s]));
+    const answers = [], seen = new Set();
+    Object.entries(changes.answers || {}).forEach(([qid, raw]) => {
+      const ans = String(raw || '').replace(/\r/g, '').trim();
+      if (!ans || seen.has(qid)) return;
+      if (!qmap[qid]) throw new Error(`Unknown question id: ${qid}`);
+      if (qmap[qid].q.status === 'answered') throw new Error(`${qid} is already answered.`);
+      if (ans.length > MAX_ANSWER) throw new Error(`${qid}: answer is longer than ${MAX_ANSWER} characters.`);
+      seen.add(qid); answers.push([qid, ans]);
+    });
+    const edits = {};
+    Object.entries(changes.edits || {}).forEach(([key, raw]) => {
+      const sg = segBy[key];
+      if (!sg || sg.kind === 'group' || sg.kind === 'title' || sg.kind === 'pre') throw new Error(`Unknown section: ${key}`);
+      const t = trimBlank(String(raw == null ? '' : raw).replace(/\r/g, '').split('\n')).join('\n');
+      if (t !== editText(lines, sg)) edits[key] = t;
+    });
+    const covered = [];
+    Object.entries(changes.covers || {}).forEach(([qid, on]) => {
+      if (!on || seen.has(qid)) return;
+      const e = qmap[qid];
+      if (!e) throw new Error(`Unknown question id: ${qid}`);
+      if (e.q.status === 'answered') return;
+      if (!(e.sec.id in edits)) throw new Error(`${qid}: tick "answered by my edit" only on a section you edited.`);
+      covered.push(qid);
+    });
+    if (!answers.length && !Object.keys(edits).length) throw new Error('No changes to save.');
+    const done = new Set([...answers.map(a => a[0]), ...covered]);
+
+    const bySec = {};
+    answers.forEach(([qid, ans]) => { const id = qmap[qid].sec.id; (bySec[id] = bySec[id] || []).push([qid, ans]); });
+    const headerFields = (lastRun.sections.find(s => s.id === 'HDR-1') || { questions: [] }).questions.map(q => q.text.replace(/\?$/, ''));
+    const out = [];
+    segs.forEach(sg => {
+      let sl = lines.slice(sg.start, sg.end);
+      const touched = sg.key in edits || bySec[sg.id] || sl.some(l => { const m = MARKER_RE.exec(l); return m && m[1].split(',').some(x => done.has(x.trim())); });
+      if (!touched) { out.push(...sl); return; }
+      if (sg.key in edits) {
+        const head = sg.heading ? [sl[0]] : [], rest = sl.slice(head.length), markers = rest.filter(isMarker);
+        let lead = 0; while (lead < rest.length && !rest[lead].trim()) lead++;
+        const body = edits[sg.key] ? edits[sg.key].split('\n') : [];
+        sl = head.concat(rest.slice(0, lead), body, markers.length ? [''].concat(markers) : [], ['']);
+      }
+      (bySec[sg.id] || []).forEach(([qid, ans]) => {
+        const q = qmap[qid].q;
+        if (sg.id === 'HDR-1') {
+          const field = headerFields[+qid.split('.')[1] - 1] || q.text;
+          const one = ans.replace(/\s+/g, ' ').replace(/\|/g, '/');
+          const rx = new RegExp('^(\\|\\s*\\*{0,2}' + reEsc(field) + '\\*{0,2}\\s*\\|)[^|]*(\\|)\\s*$');
+          const i = sl.findIndex(l => rx.test(l));
+          if (i >= 0) sl[i] = sl[i].replace(rx, (m, a, b) => `${a} ${one} [PM] ${b}`);
+          else insertPmBullet(sl, 0, sl.length, [`- **${qid}** *${field}:* ${one} [PM]`]);
+          return;
+        }
+        const parts = ans.split('\n');
+        insertPmBullet(sl, 0, sl.length, [`- **${qid}** *${q.text}* ${parts[0].trim()} [PM]`].concat(parts.slice(1).filter(p => p.trim()).map(p => '  ' + p.trim())));
+      });
+      sl = sl.reduce((acc, l) => {
+        const m = MARKER_RE.exec(l);
+        if (m) {
+          const ids = m[1].split(',').map(x => x.trim()).filter(x => !done.has(x));
+          if (!ids.length) return acc;
+          l = l.slice(0, m.index) + l.slice(m.index, m.index + m[0].length).replace(m[1], ids.join(', ')) + l.slice(m.index + m[0].length);
+        }
+        acc.push(l); return acc;
+      }, []);
+      // collapse runs of blank lines inside the changed segment only
+      sl = sl.filter((l, i) => !(l === '' && i >= 1 && sl[i - 1] === ''));
+      out.push(...sl);
+    });
+    // answers for template sections that have no heading in the document yet: append, like pm.py did
+    Object.keys(bySec).forEach(id => {
+      if (id === 'HDR-1' || segs.some(s => s.id === id)) return;
+      const sec = lastRun.sections.find(s => s.id === id), sl = ['', `## ${sec.name}`];
+      bySec[id].forEach(([qid, ans]) => {
+        const parts = ans.split('\n');
+        insertPmBullet(sl, 1, sl.length, [`- **${qid}** *${qmap[qid].q.text}* ${parts[0].trim()} [PM]`].concat(parts.slice(1).filter(p => p.trim()).map(p => '  ' + p.trim())));
+      });
+      out.push(...sl);
+    });
+    const edited = Object.entries(edits).map(([key, text]) => { const s = segBy[key]; return { key, id: s.id, name: s.name, group: s.group, kind: s.kind, text }; });
+    return { text: out.join('\n'), answered: answers.map(a => a[0]), answers, covered, edited };
+  }
+
+  /* Everything one Save produces: the new scope text plus the records to append.
+     opts = { project, md, lastRun, changes, version (the scope version this save creates), date } */
+  function buildSave(opts) {
+    const { project, md, lastRun, changes, version } = opts, d = opts.date || new Date();
+    const res = applyChanges(md, lastRun, changes);
+    const ts = nowIso(d), run = runId(d), vn = version;
+    const qmap = {}; lastRun.sections.forEach(s => s.questions.forEach(q => { qmap[q.id] = { q, sec: s }; }));
+    const secLabel = s => `${s.id} · ${s.group} › ${s.name}`;
+    const rec = clone(lastRun);
+    Object.assign(rec, { ts, run, source: 'pm-edit', base_run: lastRun.run, scope_version: vn, warnings: [],
+      edited_sections: res.edited.map(e => e.id || e.key) });
+    const ans = new Set(res.answered), cov = new Set(res.covered);
+    rec.sections.forEach(s => s.questions.forEach(q => {
+      if (ans.has(q.id)) Object.assign(q, { status: 'answered', evidence: ['PM'], note: `PM answer saved in scope editor (scope v${vn}); queued for the next context version` });
+      else if (cov.has(q.id)) Object.assign(q, { status: 'answered', evidence: ['PM'], note: `Answered by PM edit of the section text (scope v${vn}); queued for the next context version` });
+    }));
+    scoreRun(rec);
+    const pending = [], events = [];
+    const ev = (step, type, summary, details, files) => ({ ts, run, skill: 'project-scope', step, type, status: 'ok', actor: 'PM', summary, details: details || [], files: files || [] });
+    res.answers.forEach(([qid, a]) => {
+      const { q, sec } = qmap[qid], short = a.replace(/\s+/g, ' ');
+      pending.push({ ts, run, kind: 'answer', id: qid, section: secLabel(sec), question: q.text, answer: a, scope_version: vn });
+      events.push(ev('pm-input', 'decision', `${qid}: ${short.slice(0, 120)}${short.length > 120 ? '…' : ''}`, [`Question: ${q.text}`, 'Queued for next context version']));
+    });
+    res.edited.forEach(e => {
+      const sec = e.id && lastRun.sections.find(s => s.id === e.id);
+      const covers = res.covered.filter(qid => qmap[qid].sec.id === e.id);
+      if (e.kind !== 'notes') pending.push({ ts, run, kind: 'section-edit', id: e.id || e.key, section: sec ? secLabel(sec) : `${e.group || ''} › ${e.name || e.key}`,
+        question: `PM rewrote this section of the ${CFG.label.toLowerCase()}. Treat the text as PM input; keep its citations.`, answer: e.text,
+        answers_questions: covers, scope_version: vn });
+      events.push(ev('pm-edit', 'write', `${e.name || e.key} edited by PM`, (covers.length ? [`Marked answered by the edit: ${covers.join(', ')}`] : [])
+        .concat([e.kind === 'notes' ? 'Drafting notes: not queued for the context' : 'Queued for next context version'])));
+    });
+    events.push(ev('scope-edit', 'version', `${CFG.label} v${vn} saved from editor (${res.answers.length} answers, ${res.edited.length} section edits)`,
+      [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /project-scope folds them into a new context version'],
+      [`scopes/${project}_${CFG.stem}.md`, `log/scope_versions/${project}_${CFG.stem}_v${vn}.md`]));
+    return { text: res.text, rec, pending, events, answered: res.answered, covered: res.covered, edited: res.edited.map(e => e.id || e.key) };
+  }
+
+  // ------------------------------------------------------------- report data (mirrors pm.py builders)
+  function evaluationRuns(runs) {
+    return runs.map(r => ({ ts: r.ts, run: r.run, context_version: r.context_version || null, summary: r.summary,
+      sections: r.sections.map(s => ({ id: s.id, group: s.group, name: s.name, stage: s.stage, pct: s.pct, required: s.required, state: s.state,
+        open: s.questions.filter(q => q.status !== 'answered').map(q => q.text) })) }));
+  }
+  function docState(o) {
+    const last = o.runs.length ? o.runs[o.runs.length - 1] : null;
+    return { project: o.project, doc: o.doc || null, generated: nowIso(), exists: !!o.md, hash: o.hash, md: o.md,
+      scope_version: o.version || null, in_sync: !!o.inSync, context_version: last ? last.context_version || null : null,
+      run: last ? last.run : null, summary: last ? last.summary : null, last_run: last, pending_pm_inputs: o.pending || 0, live: null,
+      links: { status: `reports/${o.project}_${CFG.stem}_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `${o.project}_brief.html` } };
+  }
+  function parseJsonl(text) { return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); }
+  const DATA_RE = /(<\x73cript id="data" type="application\/json">)([\s\S]*?)(<\/\x73cript>)/;
+  function readData(html) { const m = DATA_RE.exec(html); return m ? JSON.parse(m[2]) : null; }
+  function writeData(html, data) {
+    if (!DATA_RE.test(html)) throw new Error('report has no data block');
+    const payload = JSON.stringify(data).replace(/</g, '\\u003c');
+    return html.replace(DATA_RE, (m, a, b, c) => a + payload + c);
+  }
+
+  const API = { GROUPS, CFG, configure, SCORE, MARKER_RE, MAX_ANSWER, esc, nowIso, runId, scoreRun, split, editText, mdToHtml, inline, blocks,
+    applyChanges, buildSave, evaluationRuns, docState, parseJsonl, readData, writeData };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PMScope = API;
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+(function(){
+const E=window.PMScope,$=id=>document.getElementById(id);
+let ST=JSON.parse($('data').textContent),VIEW={title:null,blocks:[]};
+const DOC=E.configure(ST.doc),LBL=DOC.label,LBLl=LBL.toLowerCase(),CMD=DOC.command;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// How Save works: 'server' = pm.py serve (http, token); 'folder' = file opened in Chrome/Edge, writes into the
+// project folder through the File System Access API; 'readonly' = any other browser.
+const MODE=(ST.live&&ST.live.token&&location.protocol.startsWith('http'))?'server':
+  (location.protocol==='file:'&&typeof window.showDirectoryPicker==='function')?'folder':'readonly';
+const EDIT=MODE!=='readonly',TOKEN=MODE==='server'?ST.live.token:null,P=ST.project;
+const PK='pmscopedoc:'+P,DK=PK+':drafts';
+const PREF=Object.assign({gap:'req',theme:null},JSON.parse(localStorage.getItem(PK)||'{}'));
+// drafts survive reloads: answers {qid:text}, edits {sectionKey:markdown}, orig {sectionKey:text when editing began}, covers {qid:true}
+let D=(()=>{const x=JSON.parse(localStorage.getItem(DK)||'{}');return x.answers||x.edits?Object.assign({answers:{},edits:{},orig:{},covers:{}},x):{answers:x,edits:{},orig:{},covers:{}}})();
+const preview=new Set();
+const saveP=()=>localStorage.setItem(PK,JSON.stringify(PREF)),saveD=()=>localStorage.setItem(DK,JSON.stringify(D));
+const theme=()=>document.documentElement.setAttribute('data-theme',PREF.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{PREF.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';saveP();theme()};theme();
+$('gapmode').value=PREF.gap;$('gapmode').onchange=e=>{PREF.gap=e.target.value;saveP();render()};
+const toast=(m,ms)=>{const t=$('toast');t.innerHTML=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||5000)};
+const rel=p=>MODE==='server'?'/'+p:(p.startsWith('reports/')?p.slice(8):'../'+p);
+const link=(p,label)=>`<a href="${esc(rel(p))}"${MODE==='server'?' target="_blank"':''}>${esc(label)}</a>`;
+const norm=t=>String(t||'').replace(/\r/g,'').replace(/^\s*\n/,'').trimEnd();
+function openQs(b){if(!b.open||PREF.gap==='off')return[];return b.open.filter(q=>PREF.gap==='all'||b.required)}
+const blockBy=k=>VIEW.blocks.find(b=>b.key===k);
+const isChanged=k=>{const b=blockBy(k);return !!b&&k in D.edits&&norm(D.edits[k])!==norm(k in D.orig?D.orig[k]:b.edit)};
+
+function gapCard(b){const qs=openQs(b);if(!qs.length)return'';
+ return `<div class="gap"><div class="gh">✍️ ${qs.length} open question${qs.length>1?'s':''} <span class="small muted">${EDIT?'type an answer, then Save':'read-only in this browser'}</span></div>`+qs.map(q=>`<div class="gq"><div class="qh"><code>${esc(q.id)}</code><span class="st ${esc(q.status)}">${esc(q.status)}</span>${b.required?'<span class="req">Required</span>':'<span class="small muted">EC stage</span>'}</div>
+ <div class="qt">${esc(q.text)}</div>${q.note?`<div class="nt">Why open: ${esc(q.note)}</div>`:''}
+ <textarea data-id="${esc(q.id)}" ${EDIT?'':'disabled'} placeholder="${EDIT?'Your answer (saved as [PM] input; also queued for the next context version)':'Read-only copy'}">${esc(D.answers[q.id]||'')}</textarea></div>`).join('')+'</div>'}
+function editor(b){const k=b.key,stale=k in D.orig&&norm(D.orig[k])!==norm(b.edit),pv=preview.has(k);
+ return `<div class="editor" data-key="${esc(k)}"><div class="et"><b>✎ Editing ${esc(b.name||'section')} <span class="small muted">(Markdown)</span></b>
+ <button data-act="preview">${pv?'Edit text':'Preview'}</button><button data-act="cancel">Cancel edit</button></div>
+ ${stale?'<div class="warnline">This section changed on disk since you started editing. Check your text before saving.</div>':''}
+ <textarea class="md" data-key="${esc(k)}" spellcheck="true" ${pv?'hidden':''}>${esc(D.edits[k])}</textarea>
+ ${pv?`<div class="pv">${E.mdToHtml(D.edits[k])}</div>`:''}
+ ${(b.open||[]).length?`<div class="cv"><div class="small muted">Does your edit answer any open question? Tick it to mark it answered (cited as [PM]):</div>`+b.open.map(q=>`<label><input type="checkbox" data-cover="${esc(q.id)}" ${D.covers[q.id]?'checked':''}> <span><code>${esc(q.id)}</code> ${esc(q.text)}</span></label>`).join('')+'</div>':''}
+ <div class="hint">"Needs PM input" markers are kept for you. Tag new facts with [PM] or a source tag such as [S2].</div></div>`}
+function body(b){return b.key in D.edits&&EDIT?editor(b):b.html}
+const edBtn=b=>EDIT&&!(b.key in D.edits)?`<button class="edbtn" data-act="edit" data-key="${esc(b.key)}" title="Edit this section">✎ Edit</button>`:'';
+
+function render(){
+ VIEW=E.blocks(ST.md||'',ST.last_run);
+ const s=ST.summary||{},q=ST.pending_pm_inputs||0;
+ $('meta').textContent=`${ST.scope_version?`${LBL} v${ST.scope_version}${ST.in_sync?'':' + unsaved file edits'}`:LBL} · context ${ST.context_version||'–'} · Required ${s.required_pct??'–'}% · Overall ${s.overall_pct??'–'}% · ${q} PM change${q===1?'':'s'} queued · generated ${String(ST.generated).replace('T',' ')}`;
+ const links=`${link(ST.links.status,'Open questions report')} · ${link(ST.links.evaluation,'Evaluation')} · ${link(ST.links.brief,'Brief')}`;
+ $('banner').innerHTML=MODE==='server'?`<div class="banner live">● <b>Live editor</b> (pm.py serve). Edit any section or answer open questions, then <b>Save</b>: it writes the next ${LBLl} version, updates the status log and reports, and queues your changes for the next context version. ${links}</div>`
+  :MODE==='folder'?`<div class="banner live">✎ <b>Editable</b>. Click <b>✎ Edit</b> on a section or answer open questions, then <b>Save</b>. The first Save asks you to choose the <code>${esc(P)}</code> folder; Chrome then writes the next ${LBLl} version, the status log and the reports there. <button id="reload" title="Load the latest document from the project folder">↻ Reload from folder</button> ${links}</div>`
+  :`<div class="banner ro">Read-only in this browser. To edit and save, open this file in <b>Chrome or Edge</b>, or run <code>python3 .claude/pmkit/pm.py serve ${esc(P)}</code> in AKAM_Projects/. ${links}</div>`;
+ const cmd=`${CMD} ${P}`;
+ if(q&&ST.exists)$('banner').innerHTML+=`<div class="banner next">📝 <b>${q} saved change${q===1?' is':'s are'} not in the writer's version yet.</b> To rewrite the ${LBLl} with ${q===1?'it':'them'}, run <code>${esc(cmd)}</code> in Claude Code <button id="copycmd">Copy command</button>. It folds your changes into a new context version and rewrites the whole ${LBLl}. Then refresh this page; Download will export the rewritten version.</div>`;
+ $('x-pending').innerHTML=q?`<div class="xnote">⚠️ This download has your saved edits as you wrote them, but not the writer's rewrite. For the rewritten version, run <code>${esc(cmd)}</code> first, then refresh this page.</div>`:'';
+ if($('copycmd'))$('copycmd').onclick=()=>copyText(cmd);
+ if($('reload'))$('reload').onclick=()=>reloadFromFolder().catch(e=>toast(e.name==='AbortError'?'Cancelled.':'Reload failed: '+esc(e.message),8000));
+ if(!ST.exists){$('doc').innerHTML=`<p class="muted">No ${LBLl} yet. Run ${CMD} first.</p>`;$('toc').innerHTML='';return}
+ let h=`<h1>${esc(VIEW.title||P+' '+LBLl)}</h1>`,t='';
+ VIEW.blocks.forEach((b,i)=>{const sid='b'+i,n=openQs(b).length,ed=b.key in D.edits?' ed':'',badge=b.pct==null?'':`<span class="badge ${b.pct===100?'done':(n?'open':'')}">${b.pct}%${n?' · '+n+' open':''}</span>`;
+  if(b.kind==='group'){h+=`<h1 class="grp" id="${sid}">${esc(b.name)}</h1>`;t+=`<div class="g">${esc(b.name)}</div>`;return}
+  if(b.kind==='header'){h+=`<section id="${sid}" data-kind="header"><div class="edrow">${edBtn(b)}</div>${body(b)}${gapCard(b)}</section>`;t+=`<a class="${ed}" href="#${sid}"><span>Document header</span>${badge}</a>`;return}
+  if(b.kind==='notes'){h+=`<section id="${sid}" class="notes" data-kind="notes"><h2>${esc(b.name)} ${edBtn(b)}</h2>${body(b)}</section>`;return}
+  if(b.kind==='section'){h+=`<section id="${sid}" data-kind="section"><h2>${esc(b.name)} ${badge} ${edBtn(b)}</h2>${body(b)}${gapCard(b)}</section>`;t+=`<a class="${ed}" href="#${sid}"><span>${esc(b.name)}</span>${badge}</a>`;return}
+  h+=`<section id="${sid}" data-kind="extra">${b.name?`<h2>${esc(b.name)} ${edBtn(b)}</h2>`:`<div class="edrow">${edBtn(b)}</div>`}${body(b)}</section>`});
+ $('doc').innerHTML=h;$('toc').innerHTML=t;$('doc').classList.toggle('gaps-on',PREF.gap!=='off');
+ document.querySelectorAll('textarea[data-id]').forEach(ta=>{ta.classList.toggle('dirty',!!ta.value.trim());ta.oninput=()=>{const v=ta.value;if(v.trim())D.answers[ta.dataset.id]=v;else delete D.answers[ta.dataset.id];ta.classList.toggle('dirty',!!v.trim());saveD();bar()}});
+ document.querySelectorAll('textarea.md').forEach(ta=>{const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(180,ta.scrollHeight+4)+'px'};fit();ta.oninput=()=>{D.edits[ta.dataset.key]=ta.value;saveD();fit();bar()}});
+ document.querySelectorAll('input[data-cover]').forEach(cb=>{cb.onchange=()=>{if(cb.checked)D.covers[cb.dataset.cover]=true;else delete D.covers[cb.dataset.cover];saveD();bar()}});
+ bar()}
+
+$('doc').addEventListener('click',e=>{const btn=e.target.closest('button[data-act]');if(!btn)return;
+ const k=btn.dataset.key||btn.closest('.editor').dataset.key,b=blockBy(k);if(!b)return;
+ if(btn.dataset.act==='edit'){D.edits[k]=b.edit;D.orig[k]=b.edit;saveD();render();const ta=document.querySelector(`textarea.md[data-key="${CSS.escape(k)}"]`);if(ta){ta.focus();ta.scrollIntoView({block:'center'})}}
+ else if(btn.dataset.act==='cancel'){if(isChanged(k)&&!confirm('Discard your edits to this section?'))return;dropEdit(k);saveD();render()}
+ else if(btn.dataset.act==='preview'){preview.has(k)?preview.delete(k):preview.add(k);render()}});
+function dropEdit(k){const b=blockBy(k);delete D.edits[k];delete D.orig[k];preview.delete(k);(b&&b.open||[]).forEach(q=>delete D.covers[q.id])}
+
+function bar(){const open=new Set();VIEW.blocks.forEach(b=>(b.open||[]).forEach(q=>open.add(q.id)));
+ Object.keys(D.answers).forEach(k=>{if(!open.has(k)||!String(D.answers[k]).trim())delete D.answers[k]});
+ Object.keys(D.edits).forEach(k=>{if(!blockBy(k))dropEdit(k)});
+ Object.keys(D.covers).forEach(k=>{const b=VIEW.blocks.find(x=>(x.open||[]).some(q=>q.id===k));if(!b||!(b.key in D.edits))delete D.covers[k]});saveD();
+ const na=Object.keys(D.answers).length,ne=Object.keys(D.edits).filter(isChanged).length,nc=Object.keys(D.covers).length,no=Object.keys(D.edits).length;
+ const parts=[na&&`${na} answer${na>1?'s':''}`,ne&&`${ne} section edit${ne>1?'s':''}`,nc&&`${nc} marked answered`].filter(Boolean);
+ $('savebar').classList.toggle('show',EDIT&&(na+no)>0);
+ $('save').disabled=!(na||ne);
+ $('savecount').textContent=parts.length?`${parts.join(' · ')} ready · Save creates ${LBLl} v${(ST.scope_version||0)+1}`:'No changes yet. Edit the text, then Save.'}
+$('discard').onclick=()=>{if(confirm('Discard all unsaved answers and section edits?')){D={answers:{},edits:{},orig:{},covers:{}};preview.clear();saveD();render()}};
+
+// ---------------------------------------------------------------- Save
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied: <code>'+esc(t)+'</code>. Paste it into Claude Code.')}catch(e){prompt('Copy this command into Claude Code:',t)}}
+function conflictError(msg){const e=new Error(msg);e.conflict=true;return e}
+$('save').onclick=async()=>{
+ const changes={answers:Object.assign({},D.answers),edits:{},covers:Object.assign({},D.covers)};
+ Object.keys(D.edits).forEach(k=>{if(isChanged(k))changes.edits[k]=D.edits[k]});
+ if(!Object.keys(changes.answers).length&&!Object.keys(changes.edits).length)return toast('Nothing changed yet.');
+ const btn=$('save');btn.disabled=true;btn.textContent='Saving…';
+ try{const r=MODE==='server'?await serverSave(changes):await folderSave(changes);
+  Object.keys(changes.answers).forEach(k=>delete D.answers[k]);Object.keys(D.edits).forEach(k=>{delete D.edits[k];delete D.orig[k]});D.covers={};preview.clear();saveD();
+  ST=r.state;render();
+  const o=r.out;setTimeout(()=>{const b=$('copycmd2');if(b)b.onclick=()=>copyText(CMD+' '+P)},50);toast(`Saved <b>${LBLl} v${ST.scope_version}</b>: ${o.answered.length} answer(s), ${o.edited.length} section edit(s)${o.covered.length?`, ${o.covered.length} marked answered`:''}. Required now ${o.rec.summary.required_pct}%. <br><br><b>Next:</b> run <code>${CMD} ${esc(P)}</code> in Claude Code to rewrite the ${LBLl} with your changes. <button id="copycmd2">Copy command</button>`+
+   (r.warn&&r.warn.length?`<br><br>⚠️ Saved, but some reports weren't refreshed: ${r.warn.map(esc).join('; ')}. Run <code>pm.py build ${esc(P)} all</code>.`:''),r.warn&&r.warn.length?20000:12000)}
+ catch(e){
+  if(e.name==='AbortError')toast('Save cancelled. Your changes are kept.');
+  else if(e.conflict){toast(esc(e.message)+' <button id="rl">Reload now</button>',15000);setTimeout(()=>{const b=$('rl');if(b)b.onclick=()=>(MODE==='server'?refresh():reloadFromFolder()).catch(x=>toast('Reload failed: '+esc(x.message)))},50)}
+  else toast('Save failed: '+esc(e.message)+'. Your changes are kept.',10000)}
+ finally{btn.textContent='Save';bar()}};
+
+async function serverSave(changes){
+ const version=(ST.scope_version||0)+1,out=E.buildSave({project:P,md:ST.md,lastRun:ST.last_run,changes,version});
+ let r;try{r=await fetch('/api/save',{method:'POST',headers:{'Content-Type':'application/json','X-PM-Token':TOKEN},
+  body:JSON.stringify({base_hash:ST.hash,version,scope_md:out.text,run:out.rec,pending:out.pending,events:out.events})})}
+ catch(e){throw new Error(`the editor server is not reachable. Restart it with pm.py serve ${P}`)}
+ const j=await r.json().catch(()=>({}));
+ if(r.status===409)throw conflictError(j.error||'The scope changed since this page loaded.');
+ if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+ return {state:j.state,out}}
+async function refresh(){const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);ST=await r.json();render();toast('Reloaded the latest scope. Your unsaved changes are kept.')}
+
+// ---------------------------------------------------------------- folder mode (File System Access API)
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+const lf=t=>t.replace(/\r\n?/g,'\n');
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('pmscope',1);r.onupgradeneeded=()=>r.result.createObjectStore('dirs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('dirs').objectStore('dirs').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('dirs','readwrite');tx.objectStore('dirs').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function subdir(dir,parts,create){for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});return dir}
+async function fileH(dir,path,create){const parts=path.split('/'),name=parts.pop();return (await subdir(dir,parts,create)).getFileHandle(name,{create})}
+async function readText(dir,path,optional){try{return lf(await (await (await fileH(dir,path,false)).getFile()).text())}catch(e){if(optional&&e.name==='NotFoundError')return '';throw e}}
+async function writeText(dir,path,text){const w=await (await fileH(dir,path,true)).createWritable();await w.write(text);await w.close()}
+async function appendText(dir,path,text){if(!text)return;const fh=await fileH(dir,path,true),f=await fh.getFile(),old=f.size?await f.text():'';
+ const w=await fh.createWritable({keepExistingData:true});await w.write({type:'write',position:f.size,data:(old&&!old.endsWith('\n')?'\n':'')+text});await w.close()}
+async function checkDir(h){
+ if(h.name!==P)throw new Error(`choose the project folder named "${P}" (the one that contains scopes/ and log/). You chose "${h.name}"`);
+ try{await fileH(h,`scopes/${P}_${DOC.stem}.md`,false)}catch(e){throw new Error(`"${h.name}" has no scopes/${P}_${DOC.stem}.md. Choose the project folder`)}}
+async function getDir(){
+ let h=null;try{h=await idbGet(P)}catch(e){}
+ if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted'){await checkDir(h);return h}}catch(e){/* stale or moved folder: ask again */}}
+ toast(`Choose the project folder <b>${esc(P)}</b> (inside AKAM_Projects) and allow editing.`,8000);
+ h=await window.showDirectoryPicker({id:'pmscope',mode:'readwrite'});
+ await checkDir(h);try{await idbSet(P,h)}catch(e){}return h}
+async function latestVersion(dir){let n=0,file=null;const rx=new RegExp('^'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_'+DOC.stem+'_v(\\d+)\\.md$');
+ try{const d=await subdir(dir,['log','scope_versions'],false);for await(const [name] of d.entries()){const m=rx.exec(name);if(m&&+m[1]>n){n=+m[1];file=name}}}catch(e){if(e.name!=='NotFoundError')throw e}
+ return {n,text:file?await readText(dir,'log/scope_versions/'+file):null}}
+async function readRuns(dir){return E.parseJsonl(await readText(dir,'log/scope_runs.jsonl',true)).map(E.scoreRun)}
+async function stateFromFolder(dir){
+ const md=await readText(dir,`scopes/${P}_${DOC.stem}.md`),runs=await readRuns(dir),v=await latestVersion(dir);
+ const pending=E.parseJsonl(await readText(dir,'log/pm_input_pending.jsonl',true)).length;
+ return E.docState({doc:DOC,project:P,md,hash:await sha(md),version:v.n,inSync:v.text===md,runs,pending})}
+async function reloadFromFolder(){const dir=await getDir();ST=await stateFromFolder(dir);render();toast(`Loaded the latest ${LBLl} from the folder. Your unsaved changes are kept.`)}
+async function patchReport(dir,path,fn,warn){
+ try{const html=await readText(dir,path);const d=E.readData(html);if(!d)throw new Error('no data block');await writeText(dir,path,E.writeData(html,fn(d)||d))}
+ catch(e){warn.push(`${path} (${e.name==='NotFoundError'?'not found':e.message})`)}}
+async function folderSave(changes){
+ const dir=await getDir(),scopeRel=`scopes/${P}_${DOC.stem}.md`;
+ const md=await readText(dir,scopeRel);
+ if(await sha(md)!==ST.hash)throw conflictError('The scope file changed since this page loaded (for example, ${CMD} ran).');
+ const runs=await readRuns(dir);if(!runs.length)throw new Error('no run recorded yet. Run ${CMD} first');
+ const last=runs[runs.length-1];if(ST.run&&last.run!==ST.run)throw conflictError('The scope status changed since this page loaded.');
+ const version=(await latestVersion(dir)).n+1;
+ const out=E.buildSave({project:P,md,lastRun:last,changes,version});
+ // order: snapshot first, then the live scope, then the logs, so a failure never leaves an unversioned scope
+ await writeText(dir,`log/scope_versions/${P}_${DOC.stem}_v${version}.md`,out.text);
+ await writeText(dir,scopeRel,out.text);
+ await appendText(dir,'log/scope_runs.jsonl',JSON.stringify(out.rec)+'\n');
+ await appendText(dir,'log/pm_input_pending.jsonl',out.pending.map(x=>JSON.stringify(x)+'\n').join(''));
+ await appendText(dir,'log/events.jsonl',out.events.map(x=>JSON.stringify(x)+'\n').join(''));
+ // refresh the reports by replacing their embedded data (same templates, new numbers)
+ const allRuns=runs.concat([out.rec]),events=E.parseJsonl(await readText(dir,'log/events.jsonl',true));
+ const pending=E.parseJsonl(await readText(dir,'log/pm_input_pending.jsonl',true)).length,gen=E.nowIso(),warn=[];
+ const state=E.docState({doc:DOC,project:P,md:out.text,hash:await sha(out.text),version,inSync:true,runs:allRuns,pending});
+ await patchReport(dir,`reports/${P}_${DOC.stem}_status.html`,d=>Object.assign(d,{generated:gen,runs:allRuns}),warn);
+ await patchReport(dir,`reports/${P}_evaluation.html`,d=>Object.assign(d,{generated:gen,runs:E.evaluationRuns(allRuns)}),warn);
+ await patchReport(dir,`log/${P}_log.html`,d=>Object.assign(d,{generated:gen,events}),warn);
+ await patchReport(dir,`${P}_brief.html`,d=>{d.generated=gen;d.scope=Object.assign(d.scope||{},{exists:true,summary:out.rec.summary,runs:allRuns.length,version,pending_pm_inputs:pending});
+  d.log=Object.assign(d.log||{},{count:events.length,recent:events.slice(-12).reverse()});return d},warn);
+ await patchReport(dir,`reports/${P}_${DOC.stem}.html`,()=>state,warn);
+ return {state,out,warn}}
+
+// ---------------------------------------------------------------- export
+$('expbtn').onclick=e=>{e.stopPropagation();$('expmenu').classList.toggle('open')};document.addEventListener('click',e=>{if(!$('expmenu').contains(e.target))$('expmenu').classList.remove('open')});
+function exportBody(){const m=$('x-markers').checked,n=$('x-notes').checked;let h=`<h1>${esc(VIEW.title||P)}</h1>`;
+ VIEW.blocks.forEach(b=>{if(b.kind==='group'){h+=`<h1>${esc(b.name)}</h1>`;return}if(b.kind==='notes'&&!n)return;
+  let x=b.html||'';if(!m)x=x.replace(/<p class="marker"[\s\S]*?<\/p>/g,'');
+  h+=(b.kind==='section'||b.kind==='notes'||(b.kind==='extra'&&b.name)?`<h2>${esc(b.name)}</h2>`:'')+x});return h}
+const XCSS='body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#1f3864;margin:18pt 0 6pt}h2{font-size:14pt;color:#2f5496;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;font-size:10pt}th{background:#e7ecf5}.marker{background:#fff4ce;border-left:3pt solid #c09000;padding:4pt 8pt}.cite{color:#666;font-size:9pt}blockquote{color:#555;border-left:2pt solid #ccc;padding-left:8pt}';
+function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const fname=ext=>`${P}_${DOC.stem}${ST.scope_version?'_v'+ST.scope_version:''}.${ext}`;
+$('x-doc').onclick=()=>dl(fname('doc'),'application/msword',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page{size:8.5in 11in;margin:1in}${XCSS}</style></head><body>${exportBody()}</body></html>`);
+$('x-html').onclick=()=>dl(fname('html'),'text/html',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><style>${XCSS}body{max-width:900px;margin:30px auto}</style></head><body>${exportBody()}</body></html>`);
+$('x-print').onclick=()=>{$('expmenu').classList.remove('open');window.print()};
+render();
+})();
+</script></body></html>

@@ -14,6 +14,10 @@
 | https://techdocs.akamai.com/akamai-functions/docs/webassembly-language-support-matrix | - | - | 2026-12-03 | S7 | Read |
 | https://techdocs.akamai.com/akamai-functions/docs/http-trigger-reference | - | - | 2026-12-03 | S8 | Read |
 | https://techdocs.akamai.com/akamai-functions/docs/integrate-with-property-manager | - | - | 2026-12-03 | S9 | Read |
+| https://www.akamai.com/resources/research-paper/the-state-of-ai-inference | - | - | 2026-12-08 | S11 | Read |
+| https://www.gartner.com/doc/reprints?id=00ThR00000XVQrYUAX&ct=261120&st=sb | - | - | 2026-12-08 | S10 | Unreadable: HTTP 403 Forbidden |
+| Edge Server in a VM - Analysis and Results.pdf | 434523 | 2026-12-08 11:35 | 2026-12-08 | S12 | Read |
+| Ghost-in-a-Shell _ Edge Server Multi-Tenancy PoC.pdf | 371743 | 2026-12-08 11:35 | 2026-12-08 | S13 | Read |
 
 ## Web research runs
 | Mode | Run on | Output | Focus | Sources |

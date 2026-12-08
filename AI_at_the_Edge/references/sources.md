@@ -1,3 +1,5 @@
+https://www.gartner.com/doc/reprints?id=00ThR00000XVQrYUAX&ct=261120&st=sb
+https://www.akamai.com/resources/research-paper/the-state-of-ai-inference
 https://techdocs.akamai.com/akamai-functions/docs/welcome
 https://techdocs.akamai.com/akamai-functions/docs/akamai-functions-and-edgeworkers-comparison
 https://techdocs.akamai.com/akamai-functions/docs/use-cases
