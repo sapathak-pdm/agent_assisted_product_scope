@@ -15,10 +15,14 @@
 - 🛑 **No source, no sentence: gaps become explicit questions instead of made-up facts.**
 - 🧠 **One versioned source of truth ends the argument over which draft is the right one.**
 - 🕰️ **Nothing is overwritten, so you can show exactly what the document said the day you committed.**
+- 🛟 **Every edit you save becomes a new numbered version, so a bad edit is never the end of the story.**
+- 💾 **Your answers are queued and folded in later, so a regeneration can't silently drop them.**
+- 🧯 **If the file changes under you, Save stops and keeps your draft instead of overwriting it.**
 - 📊 **A live completion score shows how close you are to the stage gate and what is blocking you.**
 - ✍️ **Edit and answer questions in the browser, save, and the context and scope update themselves.**
 - 📎 **A built-in References section lists every source the document cites, with links where they exist.**
 - 🧾 **Every step is logged, so any number can be traced back to where it came from.**
+- 🤝 **Each agent hands off through a file and a checked status, so no step relies on anyone's memory.**
 - 📤 **Export to Word, HTML or PDF the moment the document is ready to share.**
 - 🔒 **One project per run behind a strict guard, so evidence never leaks between products.**
 
@@ -49,7 +53,7 @@ The full walkthrough is in [section 8](#8-step-by-step-guide).
 8. [Step-by-step guide](#8-step-by-step-guide)
 9. [The scope editor (browser)](#9-the-scope-editor-browser)
 10. [When to use what: a playbook](#10-when-to-use-what-a-playbook)
-11. [Reference: agents, skills, toolkit](#11-reference-agents-skills-toolkit)
+11. [Reference: agents, skills, toolkit](#11-reference-agents-skills-toolkit) (includes [how changes are tracked and evaluated](#how-changes-are-tracked-and-evaluated-across-agents))
 12. [Citations, evidence strength and scoring](#12-citations-evidence-strength-and-scoring)
 13. [Customizing the workspace](#13-customizing-the-workspace)
 14. [Sharing with your team and data hygiene](#14-sharing-with-your-team-and-data-hygiene)
@@ -504,6 +508,31 @@ The skills call it for you. These are the commands you may want yourself:
 | `pm-queue <P>` | Answers saved in the editor that are waiting for the next `/project-scope` |
 | `serve <P> [--port 8765]` | The optional local scope editor server |
 | `build <P> log\|brief\|scope\|scope-doc\|evaluate\|value\|all` | Rebuild reports from the files |
+
+### How changes are tracked and evaluated across agents
+
+Each agent hands its work to the next through a file, and the toolkit records every hand-off. Nothing relies on an agent's memory.
+
+| Stage | Who | What is recorded | Where |
+|---|---|---|---|
+| Guard | every command and agent | the folder name check and your **yes** | `log/events.jsonl` |
+| Research | `research-reader`, `market-researcher`, `internet-researcher` | a new research version per run, and which sources were read | `research/*_v<N>.md`, `_research.lock.md`, `events.jsonl` |
+| Merge | `context-curator` | a new context version with a change log (§7) | `<Project>_context_v<N+1>.md` |
+| Your edits | the scope editor | each saved section or answer as a new document version, queued for the next context | `log/scope_versions/`, `log/pm_input_pending.jsonl`, then `pm_input_applied.jsonl` |
+| Write | `scope-writer` | the document, plus a status for **every** template question (answered, partial or unanswered, with its evidence) | `scopes/<Project>_<stem>.md`, then `log/scope_runs.jsonl` |
+| Check | `pm.py scope-record` | validates the writer's status file against the template's question index, flags missing IDs as warnings, saves the next document version | `log/scope_versions/<Project>_<stem>_v<N>.md` |
+| Evaluate | `/project-evaluate` (runs after every scope run or save) | required and overall completion, completion by group, blockers and the trend across runs, computed from `scope_runs.jsonl` | `reports/<Project>_evaluation.html` |
+| Report | the `PostToolUse` hook and `pm.py` | refreshes the brief, status and log pages after any edit | `<Project>_brief.html`, `log/<Project>_log.html` |
+
+**Tracking a change end to end:** open the log (`/project-log`) to see who ran what and when, diff two files in `log/scope_versions/` to see what changed in the document, and compare two `_context_v<N>.md` files to see which evidence caused it.
+
+**Your edits are backed up as you work.**
+- Every save in the editor writes a new numbered version. The previous one is never edited or deleted.
+- Your answers are queued in `pm_input_pending.jsonl` until the next `/project-scope` folds them into a context version, so a regeneration can't drop them.
+- If the file changed on disk after you opened the page, Save stops and offers **Reload from folder**. Your unsaved drafts stay in the browser.
+- Context and research files are never overwritten either, so every earlier state can be restored by copying it forward.
+
+> **Know the limit.** These are local version files, not an off-machine backup. Project folders are git-ignored by design, so back up your project folder yourself (a private repository, your company's sync, or Time Machine).
 
 ---
 
