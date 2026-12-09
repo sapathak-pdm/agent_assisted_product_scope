@@ -1,6 +1,21 @@
-# macOS
-.DS_Store
+# personal Claude Code settings
+.claude/settings.local.json
 
-# project data stays local (project folders hold internal sources, research and logs)
+# macOS / Python noise
+.DS_Store
+__pycache__/
+*.pyc
+
+# project data stays local: every top-level project folder is ignored,
+# so each user's projects never end up in the shared framework repo
+/*/
+!/.claude/
+!/templates/
+!/docs/
+
+# explicit entries for existing projects
 AI_at_the_Edge/
 DDoS_Mitigation_Outcome/
+
+# local session dumps
+SESSION_BACKUP_*.txt

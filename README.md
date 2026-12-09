@@ -24,8 +24,21 @@
 
 ---
 
+## Quick start
+
+1. **Clone and open from the repo root:** `git clone <your-org-git-url>/AKAM_Projects.git && cd AKAM_Projects && claude` (details in [section 4](#4-setup)).
+2. **Sign in** with your enterprise Claude account ([section 5](#5-connecting-to-your-enterprise-claude)).
+3. **Create your own project folder:** `mkdir My_Product_Scope`. Project folders are git-ignored, so your work stays local and never lands in the shared repo.
+4. **Initialize it:** `/project-init My_Product_Scope --scope` (or `--idea`, `--outcome`).
+5. **Add sources, then research:** drop files in `My_Product_Scope/references/`, run `/project-research My_Product_Scope --all`.
+6. **Write the document:** `/project-scope My_Product_Scope`, answer the open questions, and export to Word.
+
+The full walkthrough is in [section 8](#8-step-by-step-guide).
+
+---
+
 ## Contents
-0. [Why use this workspace: the takeaways](#why-use-this-workspace-the-takeaways)
+0. [Why use this workspace: the takeaways](#why-use-this-workspace-the-takeaways) · [Quick start](#quick-start)
 1. [What this workspace does](#1-what-this-workspace-does)
 2. [The principles behind it](#2-the-principles-behind-it)
 3. [Prerequisites](#3-prerequisites)
@@ -533,7 +546,7 @@ This repository is meant to be shared. **The framework is safe to share inside y
 
 **Before you push:**
 1. **Use a private repository in your company's GitHub organization.** Don't use a public repository. The scope template, and anything in a project folder, may be internal or confidential.
-2. **Decide how to handle project folders.** The usual pattern is to share the framework and keep each project in its own private repository, or locally. Add a `.gitignore` like this:
+2. **Decide how to handle project folders.** The usual pattern is to share the framework and keep each project in its own private repository, or locally. This repository's own `.gitignore` already does this: every top-level project folder is ignored, and only `.claude/`, `templates/` and `docs/` are shared. A `.gitignore` like this does the same:
    ```gitignore
    # personal Claude Code settings
    .claude/settings.local.json
