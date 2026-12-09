@@ -1,2 +1,6 @@
 # macOS
 .DS_Store
+
+# project data stays local (project folders hold internal sources, research and logs)
+AI_at_the_Edge/
+DDoS_Mitigation_Outcome/
