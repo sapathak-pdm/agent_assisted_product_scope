@@ -43,6 +43,7 @@ CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never**
      2. A static file (a document from `references/`, such as a PDF, deck or internal report): use the **file name** as the link text and link it relatively, `[<file name>](../references/<file name>)`. Take the file name from the context's inventory entry. If the entry only says the file has the same name as the title, `Glob` `references/*` and use the file name that matches the title (match on the words, since characters like `:` may be replaced by `_`). If no file matches, write `(file: <title>)`.
      3. A web source with neither a URL nor a file: write the title with `(no link recorded in context)`.
      **Never invent or guess a URL or a file name.** Keep any caveat the inventory gives (for example "UNREADABLE", "summary only").
+   - **Format for linking:** every entry starts with the bare tag, `- [S14] …`, nothing before it. The document page turns each inline `[S14]` in the text into a hyperlink to that entry, so keep inline citations as plain `[S#]` tags (no Markdown links around them) and make sure every cited tag has exactly one entry.
    - Tags in the inventory that the document does not cite are not listed. A cited tag missing from the inventory is listed as `- [X#] (not in context source inventory)`.
    - With `SECTION` given, rebuild the whole References list from the full resulting document.
 4. Append:

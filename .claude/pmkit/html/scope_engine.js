@@ -105,10 +105,15 @@
     s = esc(s); const codes = [];
     s = s.replace(/`([^`]+)`/g, (m, c) => { codes.push(c); return '\x00' + (codes.length - 1) + '\x00'; });
     s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    s = s.replace(/\[([^\]]+)\]\((\.\.\/references\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');   // static files in references/ (the page lives in reports/, one level below the project folder, like scopes/)
     s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     s = s.replace(/(?<![\w*])\*(?![\s*])(.+?)(?<![\s*])\*(?![\w*])/g, '<em>$1</em>');
     s = s.replace(/(?<!\w)_(?!\s)(.+?)(?<!\s)_(?!\w)/g, '<em>$1</em>');
-    s = s.replace(/\[((?:S|M|W|V)\d+(?:[–-](?:S|M|W|V)?\d+)?|PM[^\]]*)\]/g, '<span class="cite">[$1]</span>');
+    // [S14] links to its entry in the References section (a range such as [S1–S3] links to its first tag); [PM…] stays plain
+    s = s.replace(/\[((?:S|M|W|V)\d+(?:[–-](?:S|M|W|V)?\d+)?|PM[^\]]*)\]/g, (m, g) => {
+      const first = /^[SMWV]\d+/.exec(g);
+      return first ? `<a class="cite" href="#ref-${first[0]}">[${g}]</a>` : `<span class="cite">[${g}]</span>`;
+    });
     return s.replace(/\x00(\d+)\x00/g, (m, i) => '<code>' + codes[+i] + '</code>');
   }
   function cells(row) { let r = row.trim(); if (r.startsWith('|')) r = r.slice(1); if (r.endsWith('|')) r = r.slice(0, -1); return r.split(/(?<!\\)\|/).map(c => c.trim()); }
@@ -118,7 +123,10 @@
       const tag = ordered ? 'ol' : 'ul';
       while (stack.length && ind < stack[stack.length - 1][0]) out.push(`</li></${stack.pop()[1]}>`);
       if (!stack.length || ind > stack[stack.length - 1][0]) { out.push(`<${tag}>`); stack.push([ind, tag]); } else out.push('</li>');
-      out.push('<li>' + text.split('\n').map(inline).join('<br>'));
+      // a reference entry ("[S14] Title …") is the target of the inline [S14] links
+      const ref = /^\[((?:S|M|W|V)\d+)\](?=\s)/.exec(text), lines = text.split('\n');
+      if (ref) lines[0] = lines[0].slice(ref[0].length);
+      out.push('<li>' + (ref ? `<a name="ref-${ref[1]}" id="ref-${ref[1]}"></a><span class="cite">[${ref[1]}]</span>` : '') + lines.map(inline).join('<br>'));
     });
     while (stack.length) out.push(`</li></${stack.pop()[1]}>`);
     return out.join('');
