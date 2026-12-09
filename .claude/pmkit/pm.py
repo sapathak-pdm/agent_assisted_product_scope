@@ -317,7 +317,12 @@ def plan(project, which, force=False, force_files=None):
     if which == "references":
         src = d / "sources.md"
         if src.exists():
-            urls = [u.strip() for u in src.read_text(encoding="utf-8").splitlines() if u.strip().startswith("http")]
+            urls = []                                      # any URL on any line: bare, numbered ("1. https://…") or markdown "[t](https://…)"
+            for line in src.read_text(encoding="utf-8").splitlines():
+                for u in re.findall(r"https?://[^\s<>\])\"']+", line):
+                    u = u.rstrip(".,;:")
+                    if u not in urls:
+                        urls.append(u)
             out["urls_new"] = [u for u in urls if force or u not in locked]
     out["to_read"] = out["new"] + out["forced"] + out["urls_new"]
     return out
