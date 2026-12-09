@@ -8,7 +8,24 @@
 
 ---
 
+## Why use this workspace: the takeaways
+
+- 🚀 **Go from messy PDFs and web research to a template-perfect scope without retyping a single section.**
+- 🔍 **Every claim carries a citation, so "says who?" never catches you out in a review.**
+- 🛑 **No source, no sentence: gaps become explicit questions instead of made-up facts.**
+- 🧠 **One versioned source of truth ends the argument over which draft is the right one.**
+- 🕰️ **Nothing is overwritten, so you can show exactly what the document said the day you committed.**
+- 📊 **A live completion score shows how close you are to the stage gate and what is blocking you.**
+- ✍️ **Edit and answer questions in the browser, save, and the context and scope update themselves.**
+- 📎 **A built-in References section lists every source the document cites, with links where they exist.**
+- 🧾 **Every step is logged, so any number can be traced back to where it came from.**
+- 📤 **Export to Word, HTML or PDF the moment the document is ready to share.**
+- 🔒 **One project per run behind a strict guard, so evidence never leaks between products.**
+
+---
+
 ## Contents
+0. [Why use this workspace: the takeaways](#why-use-this-workspace-the-takeaways)
 1. [What this workspace does](#1-what-this-workspace-does)
 2. [The principles behind it](#2-the-principles-behind-it)
 3. [Prerequisites](#3-prerequisites)
@@ -295,6 +312,10 @@ Examples:
 /project-research My_Product_Scope --force "architecture_v3.pdf"
 ```
 
+**If there is nothing to read yet.** On a new project, `/project-research <Project>` with no options looks only at `references/`. If that folder is empty and `sources.md` has no URLs, it stops without writing anything and logs the skip. To go on, either:
+- **Add sources:** put files in `<Project>/references/` or URLs in `sources.md`, then re-run `/project-research <Project> --references`.
+- **Run web research instead, with no files needed:** `/project-research <Project> --market --internet --focus "<keywords or competitors>"`. A blank Snapshot gives the web modes nothing to search on, so you must supply the focus text, for example `--focus "AI inference at the CDN edge, competitors, customer demand"`. Once the Snapshot has a product name and problem, the focus can be left out.
+
 **After the run:** you get a compact review. It shows the key findings, what changed in the context, how many scope sections now have evidence, and the open questions. Answer or correct anything right there in chat; each answer becomes a `[PM]` decision in the next context version.
 
 > *PM tip:* run `--status` first. It costs nothing, and it often tells you that the "new" document you meant to add is still sitting in your Downloads folder.
@@ -319,7 +340,7 @@ Open the latest `<Project>/<Project>_context_v<N>.md`. It's short, structured an
 
 **What it does:**
 1. Folds in any answers you saved in the browser editor that aren't in the context yet. This creates a new context version first.
-2. The **scope-writer** agent writes `scopes/<Project>_<scope|idea|outcome>.md` in the template's exact format, using **only** the latest context. Each template question is either answered with citations, or listed in a *Needs PM input* marker for that section.
+2. The **scope-writer** agent writes `scopes/<Project>_<scope|idea|outcome>.md` in the template's exact format, using **only** the latest context. Each template question is either answered with citations, or listed in a *Needs PM input* marker for that section. The document ends with a `## References` section that lists every `[S#]`, `[M#]`, `[W#]` and `[V#]` source cited in it, once each (`[PM]` is not a source). A source gets a link only if the context records a URL, or if it is a file in `references/` (linked relatively); otherwise it reads *(no link recorded in context)*. Links are never guessed. References sit before the *Drafting notes*, which you still remove before sharing.
 3. Records a status for every question (answered / partial / unanswered), saves the next scope version in `log/scope_versions/`, and rebuilds every report.
 4. Shows you the required-for-stage gaps and offers two ways to close them: in chat, or in the browser editor.
 
@@ -444,7 +465,7 @@ This opens a local editor at `http://127.0.0.1:8765/`, reachable only from your 
 | `market-researcher` | Market and competitive web research | Read, Grep, WebSearch, WebFetch, Write | `research/market_research_v<N>.md` |
 | `internet-researcher` | News, trends, incidents, thought leadership, blog angles | Read, Grep, WebSearch, WebFetch, Write | `research/internet_research_v<N>.md` |
 | `context-curator` | Merges research and PM input into the next context version | Read, Grep, Write | `<Project>_context_v<N+1>.md` |
-| `scope-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format | Read, Write, Edit, Glob | `scopes/<Project>_<stem>.md` + a status file |
+| `scope-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format | Read, Write, Edit, Glob | `scopes/<Project>_<stem>.md` (ending in a `## References` list of every cited source) + a status file |
 | `value-summarizer` | Summarizes `value/` documents | Read, Glob, Write | `research/value_summary_v<N>.json` |
 
 Every agent runs the project guard first. Each one writes only the exact output path it was given, and never overwrites a versioned file.
@@ -550,6 +571,8 @@ This repository is meant to be shared. **The framework is safe to share inside y
 | Save says "choose the project folder named …" | You picked `AKAM_Projects` or a subfolder. Pick the project folder itself |
 | Save says the scope changed since the page loaded | `/project-scope` (or another save) ran. Click **↻ Reload from folder**; your edits are kept |
 | The download doesn't show my latest edits | Refresh the page after `/project-scope` finishes. The export uses the current scope file |
+| `/project-research` stops with "nothing to read" | `references/` is empty and `sources.md` has no URLs. Add sources, or run `--market --internet --focus "<text>"` (see Step 3) |
+| References show *(no link recorded in context)* | The context's source inventory (§6) holds titles but no URLs for those sources. Record URLs in `sources.md` or the research, re-run `/project-research`, then `/project-scope`. A link is never invented |
 | Market or internet research fails | Web tools are disabled by your org's managed settings. Ask your admin, or use `--references` only |
 | Completion % dropped after a rewrite | Placeholder answers ("TBD") were counted in the editor but not by the scope-writer. Answer those questions properly |
 | Brief or log page looks stale | `python3 .claude/pmkit/pm.py build <P> all` |

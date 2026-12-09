@@ -23,7 +23,7 @@ CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never**
 ## Procedure
 0. **Project guard, Part B.** `OUTPUT` must be `PROJECT/scopes/<Project>_<stem>.md` and match TYPE.
 1. Get the stage from the context Snapshot. If it's blank, use the type's default (scope: Product Brief; idea: Idea; outcome: Proposal) and note it. Only scope has the Product Brief / EC split; idea and outcome sections are all required unless the template tags a section `[EC]`.
-2. Build the document from TEMPLATE, keeping every heading word for word, in the same order and at the same level:
+2. Build the document from TEMPLATE, keeping every template heading word for word, in the same order and at the same level (step 3 adds References after them):
    - **Header table (if the template has one):** from Snapshot fields only. Leave unknown fields blank.
    - For each section, use its `### <ID>` block in context §4, plus `[PM]` items in §3 that reference its question IDs:
      - **PM text (verbatim) in the block:** if the block has a `**PM text (verbatim, …):**` sub-block, the PM wrote that section in the scope editor. Use that text as the section body **word for word**, keeping its tags. Add `[PM]` at the end of any paragraph or bullet in it that has no tag. Then add only evidence from the block that is newer than the PM text and not already covered, cited as usual. Never reword, shorten or reorder the PM text. The questions it answers (listed in the sub-block) count as answered with evidence `PM`.
@@ -34,15 +34,21 @@ CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never**
      - **EC sections at Product Brief stage:** `_Not required at Product Brief stage._`, plus any evidence that already exists.
    - Remove all template guidance text, HTML comments, and example rows. For a **scope** this includes the Banco Bradesco, FedRAMP and GDPR examples; for idea and outcome, remove whatever example text their template contains.
    - **No invention:** no numbers, names, dates, prices, SLAs, quotes or claims unless they're in the context. Don't pad. Don't write "TBD" text. Use the marker.
-3. Append:
+3. **References (last content section, all types).** After the last template section and before the Drafting notes, add `## References`. This heading is an addition to the template and is the only one.
+   - List every source tag (`[S#]`, `[M#]`, `[W#]`, `[V#]`) that is cited **anywhere in the document you wrote**, once each, sorted by prefix (S, M, W, V) then number. `[PM]` is not a source: leave it out.
+   - Take the title, type and link from the context's §6 Source inventory (and any URL or file path recorded elsewhere in the context). Format: `- [S1] [Title](URL), type, date if given`.
+   - Link rule: use a URL only if it appears in the context. For a file under `references/`, link it relatively as `../references/<file name>`. If the context records neither, write the title with `(no link recorded in context)`. **Never invent or guess a URL.** Keep any caveat the inventory gives (for example "UNREADABLE", "summary only").
+   - Tags in the inventory that the document does not cite are not listed. A cited tag missing from the inventory is listed as `- [X#] (not in context source inventory)`.
+   - With `SECTION` given, rebuild the whole References list from the full resulting document.
+4. Append:
    ```
    ---
    ## Drafting notes (remove before sharing)
    - Context used: v<N> · Stage: <stage> · Generated: <date>
    - Answered <a> · Partial <p> · Unanswered <u> (required-for-stage counts)
    ```
-4. Write `OUTPUT`. This is the **only file in `scopes/`**; never create others.
-5. Write `STATUS_OUTPUT` as JSON, covering **every** question ID in QUESTIONS:
+5. Write `OUTPUT`. This is the **only file in `scopes/`**; never create others.
+6. Write `STATUS_OUTPUT` as JSON, covering **every** question ID in QUESTIONS:
    ```json
    {"context_version":"v<N>","stage":"<Product Brief | EC | Idea | Proposal | …>",
     "questions":[{"id":"WHY-1.1","status":"answered|partial|unanswered","evidence":["S2","PM"],"note":"what is missing, if not answered"}]}
