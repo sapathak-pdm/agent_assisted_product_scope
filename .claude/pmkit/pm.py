@@ -4,7 +4,12 @@ pmkit: shared helper for the PM workspace skills. Run from anywhere:
     python3 .claude/pmkit/pm.py <command> ...
 
 Project checks
-  check <Project> [--init]              strict folder/name/context checks (JSON out, exit 1 on failure)
+  check <Project> [--init] [--run R [--skill S]]
+                                        strict folder/name/context checks (JSON out, exit 1 on failure);
+                                        with --run, also records a guard event in log/events.jsonl
+  verify <Project> [--seal] [--accept]           integrity of versioned files (context, research, scope versions): gaps in
+                                        numbering and files changed after they were sealed (log/versions.sha256.jsonl);
+                                        --seal records hashes of new versions (scope-record does this automatically)
   latest <Project> <kind>               path of the latest version (kinds: context references market internet value)
   next <Project> <kind>                 path for the next version
 Source tracking (lock files)
@@ -457,6 +462,86 @@ def append_jsonl(path, obj):
         f.write(json.dumps(obj, ensure_ascii=False) + "\n")
 
 
+# ---------------------------------------------------------------- integrity: sealed versions + status cross-check
+SEAL_KINDS = ["context", "references", "market", "internet", "value", "scope-ver"]
+
+
+def _file_sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def seal_path(project):
+    return ROOT / project / "log" / "versions.sha256.jsonl"
+
+
+def verify_versions(project, seal=False, accept=False):
+    """Detect overwritten or missing versioned files. Every context, research and scope version is hashed once
+    (sealed); a later change to a sealed file, a deleted file, or a gap in the numbering is reported.
+    Versions are never edited by design, so any difference is a real finding. seal=True records new versions."""
+    sealed = {}
+    for r in read_jsonl(seal_path(project)):       # first seal wins (the original content), unless a later one was accepted
+        if r["file"] not in sealed or r.get("accepted"):
+            sealed[r["file"]] = r
+    issues, new = [], []
+    for kind in SEAL_KINDS:
+        try:
+            vs = versions(project, kind)
+        except KeyError:
+            continue
+        nums = [n for n, _ in vs]
+        for missing in sorted(set(range(1, max(nums) + 1)) - set(nums)) if nums else []:
+            issues.append({"kind": kind, "issue": "gap", "detail": f"{kind} v{missing} is missing from the numbering"})
+        for n, f in vs:
+            rel_f = str(f.relative_to(ROOT / project))
+            h = _file_sha(f)
+            if rel_f in sealed:
+                if sealed[rel_f]["sha256"] != h:
+                    issues.append({"kind": kind, "issue": "modified", "file": rel_f,
+                                   "detail": f"{rel_f} changed after it was sealed on {sealed[rel_f]['ts']}"})
+            else:
+                new.append({"ts": now(), "file": rel_f, "kind": kind, "version": n, "sha256": h})
+    for rel_f, r in sealed.items():
+        if not (ROOT / project / rel_f).exists():
+            issues.append({"kind": r.get("kind"), "issue": "deleted", "file": rel_f, "detail": f"{rel_f} was sealed but no longer exists"})
+    if seal:
+        for r in new:
+            append_jsonl(seal_path(project), r)
+    if accept:                                      # PM decided the change is fine: record the current content as the new seal
+        for i in [i for i in issues if i["issue"] == "modified"]:
+            f = ROOT / project / i["file"]
+            append_jsonl(seal_path(project), {"ts": now(), "file": i["file"], "kind": i["kind"], "sha256": _file_sha(f), "accepted": True})
+        issues = [i for i in issues if i["issue"] != "modified"]
+    return {"ok": not issues, "sealed": len(sealed) + (len(new) if seal else 0), "unsealed": 0 if seal else len(new), "issues": issues}
+
+
+def cross_check_status(project, rec):
+    """Cheap second opinion on the scope-writer's self-reported statuses. Never changes a status; returns warnings.
+    - an answered/partial question with no evidence tag
+    - an evidence tag ([S#] [M#] [W#] [V#]) that the document does not cite
+    - an evidence tag that is not in the context's source inventory
+    """
+    sp = scope_path(project)
+    doc = sp.read_text(encoding="utf-8") if sp.exists() else ""
+    cited = set(re.findall(r"\[([SMWV]\d+)\]", doc))
+    n, ctx = latest(project, "context")
+    inv = set(re.findall(r"^\|\s*([SMWV]\d+)\s*\|", ctx.read_text(encoding="utf-8"), re.M)) if ctx else set()
+    out = []
+    for sec in rec["sections"]:
+        for q in sec["questions"]:
+            if q["status"] == "unanswered":
+                continue
+            ev = [e for e in q.get("evidence", []) if e]
+            if not ev:
+                out.append(f"{q['id']} is {q['status']} but lists no evidence")
+            for e in ev:
+                if re.fullmatch(r"[SMWV]\d+", e):
+                    if e not in cited:
+                        out.append(f"{q['id']} cites {e} as evidence, but the document does not cite [{e}]")
+                    if inv and e not in inv:
+                        out.append(f"{q['id']} cites {e}, which is not in the context source inventory")
+    return out
+
+
 # ---------------------------------------------------------------- scope scoring
 SCORE = {"answered": 1.0, "partial": 0.5, "unanswered": 0.0}
 
@@ -508,6 +593,11 @@ def scope_record(project, run):
                        [f"missing status for {q['id']}" for s in secs for q in s["questions"] if q["id"] not in given]}
     rec["scope_version"] = snapshot_scope(project)
     score_run(rec)
+    rec["warnings"] += cross_check_status(project, rec)
+    integ = verify_versions(project, seal=False)
+    rec["warnings"] += [i["detail"] for i in integ["issues"]]
+    if not integ["issues"]:                         # never seal over a problem: keep the evidence of what changed
+        verify_versions(project, seal=True)
     append_jsonl(d / "log" / "scope_runs.jsonl", rec)
     pend.unlink()
     return rec
@@ -883,6 +973,9 @@ def main():
     ap = argparse.ArgumentParser(description="PM workspace toolkit")
     sp = ap.add_subparsers(dest="cmd", required=True)
     a = sp.add_parser("check"); a.add_argument("project"); a.add_argument("--init", action="store_true")
+    a.add_argument("--run", default=None); a.add_argument("--skill", default="guard")
+    a = sp.add_parser("verify"); a.add_argument("project"); a.add_argument("--seal", action="store_true")
+    a.add_argument("--accept", action="store_true", help="accept edited files as the new sealed content (deleted files and gaps stay reported)")
     a = sp.add_parser("latest"); a.add_argument("project"); a.add_argument("kind")
     a = sp.add_parser("next"); a.add_argument("project"); a.add_argument("kind")
     a = sp.add_parser("plan"); a.add_argument("project"); a.add_argument("which", choices=list(LOCKS))
@@ -914,6 +1007,15 @@ def main():
 
     if a.cmd == "check":
         r = check_project(a.project, a.init)
+        if a.run and (ROOT / a.project / "log").is_dir():
+            append_jsonl(events_path(a.project), {"ts": now(), "run": a.run, "skill": a.skill, "step": "guard", "type": "guard",
+                         "status": "ok" if r["ok"] else "fail", "actor": "main", "details": r["errors"], "files": [],
+                         "summary": "Project check passed" if r["ok"] else "Project check FAILED: " + "; ".join(r["errors"])})
+        print(json.dumps(r, indent=2))
+        sys.exit(0 if r["ok"] else 1)
+    if a.cmd == "verify":
+        require(a.project)
+        r = verify_versions(a.project, a.seal, a.accept)
         print(json.dumps(r, indent=2))
         sys.exit(0 if r["ok"] else 1)
     if a.cmd == "latest":

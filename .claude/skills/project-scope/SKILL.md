@@ -20,7 +20,7 @@ argument-hint: <Project> [--section <group>]
 | `log/pm_input_pending.jsonl` | PM answers (`kind: answer`) and section rewrites (`kind: section-edit`) saved in the editor that aren't in the context yet |
 
 ## Step 0: Run id + guard
-`RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project>`. On failure, stop and log it.
+`RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project> --run "$RUN" --skill project-scope` (this also records the guard result in `log/events.jsonl`). On failure, stop.
 
 ## Step 1: Prerequisites
 - The type's template exists in `AKAM_Projects/templates/`. If it doesn't (for example a renamed or deleted template file), stop and tell the PM.
@@ -56,7 +56,7 @@ argument-hint: <Project> [--section <group>]
 ```bash
 python3 .claude/pmkit/pm.py scope-record <Project> --run "$RUN"
 ```
-This validates the agent's status file against the question index, appends to `log/scope_runs.jsonl`, saves the document as the next `log/scope_versions/<Project>_<stem>_v<N>.md`, and rebuilds the status report, the evaluation, the document page (`reports/<Project>_<stem>.html`) and the brief. Then:
+This validates the agent's status file against the question index, cross-checks each answered or partial question's evidence tags against the document and the context's source inventory, checks the sealed context, research and scope versions for edits, gaps or deletions (`pm.py verify`), seals the new versions (all findings go into `warnings`), appends to `log/scope_runs.jsonl`, saves the document as the next `log/scope_versions/<Project>_<stem>_v<N>.md`, and rebuilds the status report, the evaluation, the document page (`reports/<Project>_<stem>.html`) and the brief. Then:
 - Delete `log/.scope_questions.json`.
 - Log `--step scope-status --type evaluate --summary "Required <x>% · overall <y>% · <u> unanswered"`, putting any warnings (missing question IDs) in `--detail` with `--status warn`.
 

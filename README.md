@@ -499,7 +499,8 @@ The skills call it for you. These are the commands you may want yourself:
 
 | Command | Use |
 |---|---|
-| `check <P>` | Run the strict project check (JSON output) |
+| `check <P> [--run R]` | Run the strict project check (JSON output). With `--run`, it also records the result as a guard event in the log |
+| `verify <P> [--seal]` | Integrity check of context, research and scope versions: reports files edited after they were sealed, deleted files and gaps in numbering. Exit code 1 on any finding |
 | `latest <P> context\|references\|market\|internet\|value` | Path of the latest version |
 | `plan <P> references\|value [--force]` | What would be read, without reading anything |
 | `type <P>` | The project's type, template, guide skill and document path (JSON) |
@@ -515,14 +516,14 @@ Each agent hands its work to the next through a file, and the toolkit records ev
 
 | Stage | Who | What is recorded | Where |
 |---|---|---|---|
-| Guard | every command and agent | the folder name check and your **yes** | `log/events.jsonl` |
+| Guard | every command and agent | the folder check result (`pm.py check --run`, as a guard event) and your **yes** (logged by the skill) | `log/events.jsonl` |
 | Research | `research-reader`, `market-researcher`, `internet-researcher` | a new research version per run, and which sources were read | `research/*_v<N>.md`, `_research.lock.md`, `events.jsonl` |
 | Merge | `context-curator` | a new context version with a change log (§7) | `<Project>_context_v<N+1>.md` |
 | Your edits | the scope editor | each saved section or answer as a new document version, queued for the next context | `log/scope_versions/`, `log/pm_input_pending.jsonl`, then `pm_input_applied.jsonl` |
 | Write | `scope-writer` | the document, plus a status for **every** template question (answered, partial or unanswered, with its evidence) | `scopes/<Project>_<stem>.md`, then `log/scope_runs.jsonl` |
-| Check | `pm.py scope-record` | validates the writer's status file against the template's question index, flags missing IDs as warnings, saves the next document version | `log/scope_versions/<Project>_<stem>_v<N>.md` |
-| Evaluate | `/project-evaluate` (runs after every scope run or save) | required and overall completion, completion by group, blockers and the trend across runs, computed from `scope_runs.jsonl` | `reports/<Project>_evaluation.html` |
-| Report | the `PostToolUse` hook and `pm.py` | refreshes the brief, status and log pages after any edit | `<Project>_brief.html`, `log/<Project>_log.html` |
+| Check | `pm.py scope-record` | matches the writer's status file to the template's question index (unknown or missing IDs become warnings; an invalid status counts as unanswered). Then **cross-checks the evidence**: a question marked answered or partial with no evidence, evidence tags the document never cites, or tags missing from the context's source inventory become warnings. Then runs the **integrity check** on versioned files and seals the new ones. Saves the next document version | `log/scope_versions/<Project>_<stem>_v<N>.md`, `log/versions.sha256.jsonl` |
+| Evaluate | `pm.py` (called by `scope-record` and by every editor save; `/project-evaluate` shows it on demand) | required and overall completion, completion by group, blockers and the trend across runs, computed from `scope_runs.jsonl` | `reports/<Project>_evaluation.html` |
+| Report | `pm.py` and the `PostToolUse` hook | `scope-record`, `pm.py log` and editor saves rebuild the status, log and evaluation pages. The hook runs only after Claude's Write and Edit tool calls and refreshes the brief, plus the document page when the project's document file is edited | `<Project>_brief.html`, `log/<Project>_log.html`, `reports/` |
 
 **Tracking a change end to end:** open the log (`/project-log`) to see who ran what and when, diff two files in `log/scope_versions/` to see what changed in the document, and compare two `_context_v<N>.md` files to see which evidence caused it.
 
@@ -531,6 +532,12 @@ Each agent hands its work to the next through a file, and the toolkit records ev
 - Your answers are queued in `pm_input_pending.jsonl` until the next `/project-scope` folds them into a context version, so a regeneration can't drop them.
 - If the file changed on disk after you opened the page, Save stops and offers **Reload from folder**. Your unsaved drafts stay in the browser.
 - Context and research files are never overwritten either, so every earlier state can be restored by copying it forward.
+
+**What is checked, and what is not.**
+- The completion score comes from the `scope-writer`'s own per-question statuses. The toolkit checks them mechanically (IDs, evidence tags against the document and the source inventory), but it does not judge whether an answer is *good*. A human review of the answered questions is still the real test.
+- Context and research files are never overwritten by convention (agents write only to `pm.py next` paths). `pm.py verify` now **detects** a change, deletion or numbering gap, because every version is hashed once when first seen. It cannot prevent one.
+- A version is saved at `scope-record`, at an editor save, or the first time the document page is built. A hand edit to the document made outside the editor is not captured until the next run. If the log shows findings, fix them before sealing again: a run that finds integrity issues does not seal.
+- Guard and "yes" events are written by the skills. A skill that skips the log step leaves no record, so check `/project-log` after a run.
 
 > **Know the limit.** These are local version files, not an off-machine backup. Project folders are git-ignored by design, so back up your project folder yourself (a private repository, your company's sync, or Time Machine).
 
@@ -617,7 +624,8 @@ This repository is meant to be shared. **The framework is safe to share inside y
 | References show *(no link recorded in context)* | The context's source inventory (§6) holds titles but no URLs for those sources. Record URLs in `sources.md` or the research, re-run `/project-research`, then `/project-scope`. A link is never invented |
 | Market or internet research fails | Web tools are disabled by your org's managed settings. Ask your admin, or use `--references` only |
 | Completion % dropped after a rewrite | Placeholder answers ("TBD") were counted in the editor but not by the scope-writer. Answer those questions properly |
-| Brief or log page looks stale | `python3 .claude/pmkit/pm.py build <P> all` |
+| Brief or log page looks stale | `python3 .claude/pmkit/pm.py build <P> all` (the hook only refreshes after Claude's own file edits) |
+| A run warns "changed after it was sealed", "deleted" or "missing from the numbering" | A versioned file was edited, removed or skipped outside the tools. Run `pm.py verify <P>`. Restore the file from your own backup, or, if the edit was intended, run `pm.py verify <P> --accept` to record the edited content as the new seal (deleted files and numbering gaps stay reported). Prefer a new `_v<N+1>` over editing an old version |
 | `python3: command not found` | Install Python 3.9+ and make sure `python3` is on your PATH |
 
 ---
