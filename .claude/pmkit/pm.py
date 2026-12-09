@@ -528,7 +528,7 @@ def cross_check_status(project, rec):
     out = []
     for sec in rec["sections"]:
         for q in sec["questions"]:
-            if q["status"] == "unanswered":
+            if q["status"] in ("unanswered", IGNORED):
                 continue
             ev = [e for e in q.get("evidence", []) if e]
             if not ev:
@@ -544,12 +544,17 @@ def cross_check_status(project, rec):
 
 # ---------------------------------------------------------------- scope scoring
 SCORE = {"answered": 1.0, "partial": 0.5, "unanswered": 0.0}
+IGNORED = "ignored"        # PM decided the question does not apply: kept in the record, left out of every percentage
+VALID_STATUS = list(SCORE) + [IGNORED]
 
 
 def score_run(rec):
     secs, stage = rec["sections"], ("EC" if "EC" in (rec.get("stage") or "") else "PB")
     def pct(qs):
-        return round(100 * sum(SCORE.get(q["status"], 0) for q in qs) / len(qs)) if qs else 0
+        live = [q for q in qs if q["status"] != IGNORED]
+        if not live:
+            return 100 if qs else 0
+        return round(100 * sum(SCORE.get(q["status"], 0) for q in live) / len(live))
     for s in secs:
         s["pct"] = pct(s["questions"])
         s["required"] = (s["stage"] == "PB") or stage == "EC"
@@ -563,11 +568,17 @@ def score_run(rec):
         "stage": stage,
         "required_pct": pct(reqq), "overall_pct": pct(allq),
         "groups": {g: pct(qs) for g, qs in groups.items()},
-        "counts": {k: sum(1 for q in allq if q["status"] == k) for k in SCORE},
-        "required_counts": {k: sum(1 for q in reqq if q["status"] == k) for k in SCORE},
-        "total": len(allq), "required_total": len(reqq),
+        "counts": {k: sum(1 for q in allq if q["status"] == k) for k in VALID_STATUS},
+        "required_counts": {k: sum(1 for q in reqq if q["status"] == k) for k in VALID_STATUS},
+        "total": sum(1 for q in allq if q["status"] != IGNORED), "required_total": sum(1 for q in reqq if q["status"] != IGNORED),
     }
     return rec
+
+
+def ignored_ids(project):
+    """Question IDs the PM ignored in the scope editor (queued or already folded into a context version)."""
+    d = ROOT / project / "log"
+    return {r["id"] for f in ("pm_input_pending.jsonl", "pm_input_applied.jsonl") for r in read_jsonl(d / f) if r.get("kind") == "ignore"}
 
 
 def scope_record(project, run):
@@ -583,8 +594,13 @@ def scope_record(project, run):
             g = given.get(q["id"], {})
             unknown.discard(q["id"])
             st = g.get("status", "unanswered")
-            q.update({"status": st if st in SCORE else "unanswered",
+            q.update({"status": st if st in VALID_STATUS else "unanswered",
                       "evidence": g.get("evidence", []), "note": g.get("note", "")})
+    ign = ignored_ids(project)         # PM decisions made in the editor win over whatever the writer reported
+    for s in secs:
+        for q in s["questions"]:
+            if q["id"] in ign:
+                q.update({"status": IGNORED, "evidence": ["PM"], "note": "Ignored by PM (not applicable)"})
     rec = {"ts": now(), "run": run, "context_version": data.get("context_version"),
            "stage": data.get("stage", doc_type(project)["stage_default"]),
            "doc_type": project_type(project),
@@ -819,7 +835,7 @@ def commit_edit(project, payload):
     try:
         ids = [(s["id"], [q["id"] for q in s["questions"]]) for s in rec["sections"]]
         ok = ids == [(s["id"], [q["id"] for q in s["questions"]]) for s in raw_runs[-1]["sections"]] and \
-            all(q.get("status") in SCORE for s in rec["sections"] for q in s["questions"])
+            all(q.get("status") in VALID_STATUS for s in rec["sections"] for q in s["questions"])
     except (KeyError, TypeError, AttributeError):
         ok = False
     if not ok:

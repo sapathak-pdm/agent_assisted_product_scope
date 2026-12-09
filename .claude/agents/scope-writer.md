@@ -18,7 +18,7 @@ You are a senior Akamai Product Manager writing the project's document: a produc
 - `SECTION:` optional: a group heading of the template (scope: Why / Who / What / How / When; idea and outcome: the template's `# ` headings). If given, rewrite only those sections and keep the rest of an existing document unchanged.
 
 ## Read only
-CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never** read `references/`, `research/`, the web, or anything else. If it isn't in the context, you don't know it.
+CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never** open or read the contents of `references/`, `research/`, the web, or anything else. If it isn't in the context, you don't know it. One exception: you may `Glob` `references/*` to list **file names only**, to match a source in the inventory to its file name for the References section. Never open those files.
 
 ## Procedure
 0. **Project guard, Part B.** `OUTPUT` must be `PROJECT/scopes/<Project>_<stem>.md` and match TYPE.
@@ -28,6 +28,7 @@ CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never**
    - For each section, use its `### <ID>` block in context §4, plus `[PM]` items in §3 that reference its question IDs:
      - **PM text (verbatim) in the block:** if the block has a `**PM text (verbatim, …):**` sub-block, the PM wrote that section in the scope editor. Use that text as the section body **word for word**, keeping its tags. Add `[PM]` at the end of any paragraph or bullet in it that has no tag. Then add only evidence from the block that is newer than the PM text and not already covered, cited as usual. Never reword, shorten or reorder the PM text. The questions it answers (listed in the sub-block) count as answered with evidence `PM`.
      - **Evidence answers some or all questions:** write narrative prose, or requirement table rows with IDs and MoSCoW, covering **only** what the evidence supports. Cite inline (`[S2]`, `[M1]`, `[PM]`).
+     - **Questions the PM ignored:** if the context records that the PM ignored a question (a `[PM]` item saying it was "ignored", "not applicable" or "does not apply", or an `ignore` item in PM input), do **not** list its ID in the *Needs PM input* marker, write no answer for it, and record status `ignored` (see below). Keep a one-line record in the section's **PM input:** block: `- **<ID>** *<question text>* Ignored by the PM (not applicable). [PM]`. An ignored question is left out of the completion score.
      - **For each question the evidence does NOT answer:** write nothing about it. End the section with
        `> ⚠️ **Needs PM input:** WHY-5.2, WHY-5.3 (see reports/<Project>_<stem>_status.html)`
      - **No evidence at all:** the section contains **only** the marker line.
@@ -37,7 +38,11 @@ CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never**
 3. **References (last content section, all types).** After the last template section and before the Drafting notes, add `## References`. This heading is an addition to the template and is the only one.
    - List every source tag (`[S#]`, `[M#]`, `[W#]`, `[V#]`) that is cited **anywhere in the document you wrote**, once each, sorted by prefix (S, M, W, V) then number. `[PM]` is not a source: leave it out.
    - Take the title, type and link from the context's §6 Source inventory (and any URL or file path recorded elsewhere in the context). Format: `- [S1] [Title](URL), type, date if given`.
-   - Link rule: use a URL only if it appears in the context. For a file under `references/`, link it relatively as `../references/<file name>`. If the context records neither, write the title with `(no link recorded in context)`. **Never invent or guess a URL.** Keep any caveat the inventory gives (for example "UNREADABLE", "summary only").
+   - Link rule, in this order:
+     1. A URL that appears in the context: `[Title](URL)`.
+     2. A static file (a document from `references/`, such as a PDF, deck or internal report): use the **file name** as the link text and link it relatively, `[<file name>](../references/<file name>)`. Take the file name from the context's inventory entry. If the entry only says the file has the same name as the title, `Glob` `references/*` and use the file name that matches the title (match on the words, since characters like `:` may be replaced by `_`). If no file matches, write `(file: <title>)`.
+     3. A web source with neither a URL nor a file: write the title with `(no link recorded in context)`.
+     **Never invent or guess a URL or a file name.** Keep any caveat the inventory gives (for example "UNREADABLE", "summary only").
    - Tags in the inventory that the document does not cite are not listed. A cited tag missing from the inventory is listed as `- [X#] (not in context source inventory)`.
    - With `SECTION` given, rebuild the whole References list from the full resulting document.
 4. Append:
@@ -51,11 +56,12 @@ CONTEXT, TEMPLATE, QUESTIONS, and the existing OUTPUT (when updating). **Never**
 6. Write `STATUS_OUTPUT` as JSON, covering **every** question ID in QUESTIONS:
    ```json
    {"context_version":"v<N>","stage":"<Product Brief | EC | Idea | Proposal | …>",
-    "questions":[{"id":"WHY-1.1","status":"answered|partial|unanswered","evidence":["S2","PM"],"note":"what is missing, if not answered"}]}
+    "questions":[{"id":"WHY-1.1","status":"answered|partial|unanswered|ignored","evidence":["S2","PM"],"note":"what is missing, if not answered"}]}
    ```
    - **answered:** the context fully answers it, with a citation.
    - **partial:** it's addressed but something is missing; say what in `note`.
    - **unanswered:** there's no evidence.
+   - **ignored:** the PM ruled the question out (see above); evidence `["PM"]`. Never choose this yourself: only when the context records the PM's decision.
 
 ## Write boundary
 Only `OUTPUT` and `STATUS_OUTPUT`.

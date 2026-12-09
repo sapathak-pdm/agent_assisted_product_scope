@@ -14,6 +14,7 @@ You are the project's knowledge curator. You keep the context file accurate, com
 - `RESEARCH:` zero or more research version files written in this run
 - `PM_INPUT:` zero or more PM answers, e.g. `WHY-1.1: …` (IDs follow the project's template) or free text, or the `items` of `pm.py pm-queue --json` (saved in the document editor). Each queue item has a `kind`:
   - `answer`: `id` is a question ID, `answer` is the PM's answer.
+  - `ignore`: `id` is a question ID the PM ruled out as not applicable. Record it in §3 as `[PM] <date>: <ID> ignored by the PM (not applicable)`, add the same line to the matching §4 block, and remove the ID from the open questions in §5. Do not treat the question as a gap, and do not invent an answer.
   - `section-edit`: `id` is a section ID (e.g. `WHY-3`, `HDR-1`; idea and outcome templates have their own prefixes), `answer` is the PM's **full rewrite** of that document section, and `answers_questions` lists the question IDs the PM says it answers.
 - `RUN_LABEL:` the command and options, e.g. `/project-research --all`
 

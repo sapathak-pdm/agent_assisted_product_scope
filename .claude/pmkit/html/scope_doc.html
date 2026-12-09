@@ -32,7 +32,9 @@ section.notes::before{content:"Drafting notes · excluded from Word export unles
 .gap>.gh{padding:6px 12px;font-weight:600;display:flex;gap:8px;align-items:center}
 .gq{padding:8px 12px;border-top:1px solid var(--border)}
 .gq .qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gq code{font:12px var(--mono);font-weight:600}
-.st{font-size:11px;border-radius:10px;padding:0 7px;color:#fff}.st.unanswered{background:var(--fail)}.st.partial{background:var(--warn)}
+.st{font-size:11px;border-radius:10px;padding:0 7px;color:#fff}.st.unanswered{background:var(--fail)}.st.partial{background:var(--warn)}.st.ignored{background:var(--muted)}
+.gq .ignbtn{margin-left:auto;font:12px -apple-system,sans-serif;padding:1px 8px}.gq.ignoring{opacity:.75}.gq.ignoring .qt{text-decoration:line-through}
+.ev-off .ev{display:none}
 .req{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:0 6px}
 .gq .qt{margin:4px 0}.gq .nt{color:var(--muted);font-size:12px;margin-bottom:4px}
 .gq textarea{width:100%;min-height:56px;resize:vertical;font:13px/1.45 -apple-system,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
@@ -56,6 +58,7 @@ section.notes::before{content:"Drafting notes · excluded from Word export unles
 <div class="menu" id="expmenu"><button id="expbtn">Export ▾</button><div class="pop">
 <label><input type="checkbox" id="x-markers" checked> Include "Needs PM input" markers</label>
 <label><input type="checkbox" id="x-notes"> Include drafting notes</label>
+<label title="The Strong / Moderate / Weak labels next to cited facts, e.g. “— Weak [S3]” or “(Moderate) [M1]”"><input type="checkbox" id="x-evid" checked> Include evidence ratings (Strong / Moderate / Weak)</label>
 <button id="x-doc">Download Word (.doc)</button><button id="x-html">Download HTML</button><button id="x-print">Print / Save as PDF</button>
 <div class="small muted" style="margin-top:6px">Open the .doc in Word, then File › Save As › .docx.</div><div id="x-pending"></div></div></div>
 <button id="theme">◐</button></div>
@@ -79,7 +82,7 @@ const EDIT=MODE!=='readonly',TOKEN=MODE==='server'?ST.live.token:null,P=ST.proje
 const PK='pmscopedoc:'+P,DK=PK+':drafts';
 const PREF=Object.assign({gap:'req',theme:null},JSON.parse(localStorage.getItem(PK)||'{}'));
 // drafts survive reloads: answers {qid:text}, edits {sectionKey:markdown}, orig {sectionKey:text when editing began}, covers {qid:true}
-let D=(()=>{const x=JSON.parse(localStorage.getItem(DK)||'{}');return x.answers||x.edits?Object.assign({answers:{},edits:{},orig:{},covers:{}},x):{answers:x,edits:{},orig:{},covers:{}}})();
+let D=(()=>{const x=JSON.parse(localStorage.getItem(DK)||'{}');return x.answers||x.edits?Object.assign({answers:{},edits:{},orig:{},covers:{},ignores:{}},x):{answers:x,edits:{},orig:{},covers:{},ignores:{}}})();
 const preview=new Set();
 const saveP=()=>localStorage.setItem(PK,JSON.stringify(PREF)),saveD=()=>localStorage.setItem(DK,JSON.stringify(D));
 const theme=()=>document.documentElement.setAttribute('data-theme',PREF.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
@@ -94,9 +97,9 @@ const blockBy=k=>VIEW.blocks.find(b=>b.key===k);
 const isChanged=k=>{const b=blockBy(k);return !!b&&k in D.edits&&norm(D.edits[k])!==norm(k in D.orig?D.orig[k]:b.edit)};
 
 function gapCard(b){const qs=openQs(b);if(!qs.length)return'';
- return `<div class="gap"><div class="gh">✍️ ${qs.length} open question${qs.length>1?'s':''} <span class="small muted">${EDIT?'type an answer, then Save':'read-only in this browser'}</span></div>`+qs.map(q=>`<div class="gq"><div class="qh"><code>${esc(q.id)}</code><span class="st ${esc(q.status)}">${esc(q.status)}</span>${b.required?'<span class="req">Required</span>':'<span class="small muted">EC stage</span>'}</div>
+ return `<div class="gap"><div class="gh">✍️ ${qs.length} open question${qs.length>1?'s':''} <span class="small muted">${EDIT?'type an answer, then Save':'read-only in this browser'}</span></div>`+qs.map(q=>`<div class="gq${D.ignores[q.id]?' ignoring':''}"><div class="qh"><code>${esc(q.id)}</code><span class="st ${esc(q.status)}">${esc(q.status)}</span>${b.required?'<span class="req">Required</span>':'<span class="small muted">EC stage</span>'}${D.ignores[q.id]?'<span class="small muted">will be ignored on Save</span>':''}${EDIT?`<button class="ignbtn" data-ign="${esc(q.id)}" title="${D.ignores[q.id]?'Keep this question open':'This question does not apply: leave it out of the open list and the completion score'}">${D.ignores[q.id]?'↶ Keep open':'🚫 Ignore'}</button>`:''}</div>
  <div class="qt">${esc(q.text)}</div>${q.note?`<div class="nt">Why open: ${esc(q.note)}</div>`:''}
- <textarea data-id="${esc(q.id)}" ${EDIT?'':'disabled'} placeholder="${EDIT?'Your answer (saved as [PM] input; also queued for the next context version)':'Read-only copy'}">${esc(D.answers[q.id]||'')}</textarea></div>`).join('')+'</div>'}
+ <textarea data-id="${esc(q.id)}" ${EDIT&&!D.ignores[q.id]?'':'disabled'} placeholder="${EDIT?'Your answer (saved as [PM] input; also queued for the next context version)':'Read-only copy'}">${esc(D.answers[q.id]||'')}</textarea></div>`).join('')+'</div>'}
 function editor(b){const k=b.key,stale=k in D.orig&&norm(D.orig[k])!==norm(b.edit),pv=preview.has(k);
  return `<div class="editor" data-key="${esc(k)}"><div class="et"><b>✎ Editing ${esc(b.name||'section')} <span class="small muted">(Markdown)</span></b>
  <button data-act="preview">${pv?'Edit text':'Preview'}</button><button data-act="cancel">Cancel edit</button></div>
@@ -105,7 +108,7 @@ function editor(b){const k=b.key,stale=k in D.orig&&norm(D.orig[k])!==norm(b.edi
  ${pv?`<div class="pv">${E.mdToHtml(D.edits[k])}</div>`:''}
  ${(b.open||[]).length?`<div class="cv"><div class="small muted">Does your edit answer any open question? Tick it to mark it answered (cited as [PM]):</div>`+b.open.map(q=>`<label><input type="checkbox" data-cover="${esc(q.id)}" ${D.covers[q.id]?'checked':''}> <span><code>${esc(q.id)}</code> ${esc(q.text)}</span></label>`).join('')+'</div>':''}
  <div class="hint">"Needs PM input" markers are kept for you. Tag new facts with [PM] or a source tag such as [S2].</div></div>`}
-function body(b){return b.key in D.edits&&EDIT?editor(b):b.html}
+function body(b){return b.key in D.edits&&EDIT?editor(b):(PRINTSTRIP?E.stripRatings(b.html):b.html)}
 const edBtn=b=>EDIT&&!(b.key in D.edits)?`<button class="edbtn" data-act="edit" data-key="${esc(b.key)}" title="Edit this section">✎ Edit</button>`:'';
 
 function render(){
@@ -135,7 +138,8 @@ function render(){
  document.querySelectorAll('input[data-cover]').forEach(cb=>{cb.onchange=()=>{if(cb.checked)D.covers[cb.dataset.cover]=true;else delete D.covers[cb.dataset.cover];saveD();bar()}});
  bar()}
 
-$('doc').addEventListener('click',e=>{const btn=e.target.closest('button[data-act]');if(!btn)return;
+$('doc').addEventListener('click',e=>{const ig=e.target.closest('button[data-ign]');if(ig){const id=ig.dataset.ign;if(D.ignores[id])delete D.ignores[id];else{delete D.answers[id];D.ignores[id]=true}saveD();render();return}
+ const btn=e.target.closest('button[data-act]');if(!btn)return;
  const k=btn.dataset.key||btn.closest('.editor').dataset.key,b=blockBy(k);if(!b)return;
  if(btn.dataset.act==='edit'){D.edits[k]=b.edit;D.orig[k]=b.edit;saveD();render();const ta=document.querySelector(`textarea.md[data-key="${CSS.escape(k)}"]`);if(ta){ta.focus();ta.scrollIntoView({block:'center'})}}
  else if(btn.dataset.act==='cancel'){if(isChanged(k)&&!confirm('Discard your edits to this section?'))return;dropEdit(k);saveD();render()}
@@ -144,27 +148,28 @@ function dropEdit(k){const b=blockBy(k);delete D.edits[k];delete D.orig[k];previ
 
 function bar(){const open=new Set();VIEW.blocks.forEach(b=>(b.open||[]).forEach(q=>open.add(q.id)));
  Object.keys(D.answers).forEach(k=>{if(!open.has(k)||!String(D.answers[k]).trim())delete D.answers[k]});
+ Object.keys(D.ignores).forEach(k=>{if(!open.has(k))delete D.ignores[k]});
  Object.keys(D.edits).forEach(k=>{if(!blockBy(k))dropEdit(k)});
  Object.keys(D.covers).forEach(k=>{const b=VIEW.blocks.find(x=>(x.open||[]).some(q=>q.id===k));if(!b||!(b.key in D.edits))delete D.covers[k]});saveD();
- const na=Object.keys(D.answers).length,ne=Object.keys(D.edits).filter(isChanged).length,nc=Object.keys(D.covers).length,no=Object.keys(D.edits).length;
- const parts=[na&&`${na} answer${na>1?'s':''}`,ne&&`${ne} section edit${ne>1?'s':''}`,nc&&`${nc} marked answered`].filter(Boolean);
- $('savebar').classList.toggle('show',EDIT&&(na+no)>0);
- $('save').disabled=!(na||ne);
+ const na=Object.keys(D.answers).length,ne=Object.keys(D.edits).filter(isChanged).length,nc=Object.keys(D.covers).length,ni=Object.keys(D.ignores).length,no=Object.keys(D.edits).length;
+ const parts=[na&&`${na} answer${na>1?'s':''}`,ne&&`${ne} section edit${ne>1?'s':''}`,nc&&`${nc} marked answered`,ni&&`${ni} ignored`].filter(Boolean);
+ $('savebar').classList.toggle('show',EDIT&&(na+no+ni)>0);
+ $('save').disabled=!(na||ne||ni);
  $('savecount').textContent=parts.length?`${parts.join(' · ')} ready · Save creates ${LBLl} v${(ST.scope_version||0)+1}`:'No changes yet. Edit the text, then Save.'}
-$('discard').onclick=()=>{if(confirm('Discard all unsaved answers and section edits?')){D={answers:{},edits:{},orig:{},covers:{}};preview.clear();saveD();render()}};
+$('discard').onclick=()=>{if(confirm('Discard all unsaved answers and section edits?')){D={answers:{},edits:{},orig:{},covers:{},ignores:{}};preview.clear();saveD();render()}};
 
 // ---------------------------------------------------------------- Save
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copied: <code>'+esc(t)+'</code>. Paste it into Claude Code.')}catch(e){prompt('Copy this command into Claude Code:',t)}}
 function conflictError(msg){const e=new Error(msg);e.conflict=true;return e}
 $('save').onclick=async()=>{
- const changes={answers:Object.assign({},D.answers),edits:{},covers:Object.assign({},D.covers)};
+ const changes={answers:Object.assign({},D.answers),edits:{},covers:Object.assign({},D.covers),ignores:Object.assign({},D.ignores)};
  Object.keys(D.edits).forEach(k=>{if(isChanged(k))changes.edits[k]=D.edits[k]});
- if(!Object.keys(changes.answers).length&&!Object.keys(changes.edits).length)return toast('Nothing changed yet.');
+ if(!Object.keys(changes.answers).length&&!Object.keys(changes.edits).length&&!Object.keys(changes.ignores).length)return toast('Nothing changed yet.');
  const btn=$('save');btn.disabled=true;btn.textContent='Saving…';
  try{const r=MODE==='server'?await serverSave(changes):await folderSave(changes);
-  Object.keys(changes.answers).forEach(k=>delete D.answers[k]);Object.keys(D.edits).forEach(k=>{delete D.edits[k];delete D.orig[k]});D.covers={};preview.clear();saveD();
+  Object.keys(changes.answers).forEach(k=>delete D.answers[k]);Object.keys(D.edits).forEach(k=>{delete D.edits[k];delete D.orig[k]});D.covers={};D.ignores={};preview.clear();saveD();
   ST=r.state;render();
-  const o=r.out;setTimeout(()=>{const b=$('copycmd2');if(b)b.onclick=()=>copyText(CMD+' '+P)},50);toast(`Saved <b>${LBLl} v${ST.scope_version}</b>: ${o.answered.length} answer(s), ${o.edited.length} section edit(s)${o.covered.length?`, ${o.covered.length} marked answered`:''}. Required now ${o.rec.summary.required_pct}%. <br><br><b>Next:</b> run <code>${CMD} ${esc(P)}</code> in Claude Code to rewrite the ${LBLl} with your changes. <button id="copycmd2">Copy command</button>`+
+  const o=r.out;setTimeout(()=>{const b=$('copycmd2');if(b)b.onclick=()=>copyText(CMD+' '+P)},50);toast(`Saved <b>${LBLl} v${ST.scope_version}</b>: ${o.answered.length} answer(s), ${o.edited.length} section edit(s)${o.ignored.length?`, ${o.ignored.length} ignored`:''}${o.covered.length?`, ${o.covered.length} marked answered`:''}. Required now ${o.rec.summary.required_pct}%. <br><br><b>Next:</b> run <code>${CMD} ${esc(P)}</code> in Claude Code to rewrite the ${LBLl} with your changes. <button id="copycmd2">Copy command</button>`+
    (r.warn&&r.warn.length?`<br><br>⚠️ Saved, but some reports weren't refreshed: ${r.warn.map(esc).join('; ')}. Run <code>pm.py build ${esc(P)} all</code>.`:''),r.warn&&r.warn.length?20000:12000)}
  catch(e){
   if(e.name==='AbortError')toast('Save cancelled. Your changes are kept.');
@@ -244,16 +249,19 @@ async function folderSave(changes){
 
 // ---------------------------------------------------------------- export
 $('expbtn').onclick=e=>{e.stopPropagation();$('expmenu').classList.toggle('open')};document.addEventListener('click',e=>{if(!$('expmenu').contains(e.target))$('expmenu').classList.remove('open')});
-function exportBody(){const m=$('x-markers').checked,n=$('x-notes').checked;let h=`<h1>${esc(VIEW.title||P)}</h1>`;
+function exportBody(){const m=$('x-markers').checked,n=$('x-notes').checked,ev=$('x-evid').checked;let h=`<h1>${esc(VIEW.title||P)}</h1>`;
  VIEW.blocks.forEach(b=>{if(b.kind==='group'){h+=`<h1>${esc(b.name)}</h1>`;return}if(b.kind==='notes'&&!n)return;
-  let x=b.html||'';if(!m)x=x.replace(/<p class="marker"[\s\S]*?<\/p>/g,'');
+  let x=b.html||'';if(!m)x=x.replace(/<p class="marker"[\s\S]*?<\/p>/g,'');if(!ev)x=E.stripRatings(x);
   h+=(b.kind==='section'||b.kind==='notes'||(b.kind==='extra'&&b.name)?`<h2>${esc(b.name)}</h2>`:'')+x});return h}
 const XCSS='body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#1f3864;margin:18pt 0 6pt}h2{font-size:14pt;color:#2f5496;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;font-size:10pt}th{background:#e7ecf5}.marker{background:#fff4ce;border-left:3pt solid #c09000;padding:4pt 8pt}.cite{color:#666;font-size:9pt}blockquote{color:#555;border-left:2pt solid #ccc;padding-left:8pt}';
 function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const fname=ext=>`${P}_${DOC.stem}${ST.scope_version?'_v'+ST.scope_version:''}.${ext}`;
 $('x-doc').onclick=()=>dl(fname('doc'),'application/msword',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page{size:8.5in 11in;margin:1in}${XCSS}</style></head><body>${exportBody()}</body></html>`);
 $('x-html').onclick=()=>dl(fname('html'),'text/html',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><style>${XCSS}body{max-width:900px;margin:30px auto}</style></head><body>${exportBody()}</body></html>`);
-$('x-print').onclick=()=>{$('expmenu').classList.remove('open');window.print()};
+let PRINTSTRIP=false;
+
+$('x-print').onclick=()=>{$('expmenu').classList.remove('open');PRINTSTRIP=!$('x-evid').checked;if(PRINTSTRIP)render();window.print()};
+window.addEventListener('afterprint',()=>{if(PRINTSTRIP){PRINTSTRIP=false;render()}});
 render();
 })();
 </script></body></html>

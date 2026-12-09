@@ -357,7 +357,7 @@ Open the latest `<Project>/<Project>_context_v<N>.md`. It's short, structured an
 
 **What it does:**
 1. Folds in any answers you saved in the browser editor that aren't in the context yet. This creates a new context version first.
-2. The **scope-writer** agent writes `scopes/<Project>_<scope|idea|outcome>.md` in the template's exact format, using **only** the latest context. Each template question is either answered with citations, or listed in a *Needs PM input* marker for that section. The document ends with a `## References` section that lists every `[S#]`, `[M#]`, `[W#]` and `[V#]` source cited in it, once each (`[PM]` is not a source). A source gets a link only if the context records a URL, or if it is a file in `references/` (linked relatively); otherwise it reads *(no link recorded in context)*. Links are never guessed. References sit before the *Drafting notes*, which you still remove before sharing.
+2. The **scope-writer** agent writes `scopes/<Project>_<scope|idea|outcome>.md` in the template's exact format, using **only** the latest context. Each template question is either answered with citations, or listed in a *Needs PM input* marker for that section. The document ends with a `## References` section that lists every `[S#]`, `[M#]`, `[W#]` and `[V#]` source cited in it, once each (`[PM]` is not a source). A source gets a link in this order: a URL the context records; otherwise, for a static file in `references/`, its **file name**, linked relatively (the writer may list `references/` to match names, never to open files); otherwise it reads *(no link recorded in context)*. Links and file names are never guessed. References sit before the *Drafting notes*, which you still remove before sharing.
 3. Records a status for every question (answered / partial / unanswered), saves the next scope version in `log/scope_versions/`, and rebuilds every report.
 4. Shows you the required-for-stage gaps and offers two ways to close them: in chat, or in the browser editor.
 
@@ -419,6 +419,7 @@ The document page `reports/<Project>_<stem>.html` is also an editor (the example
 2. Choose what to change:
    - **✎ Edit** on any section, including the header, to change its text (Markdown, with **Preview**). Under the editor, tick any open question your edit now answers.
    - **Answer boxes** under each section, for its open questions.
+   - **🚫 Ignore** on an open question that doesn't apply to this idea. It leaves the open list and the completion score (the denominator shrinks), a one-line *Ignored by the PM* record stays in the section's **PM input** block, and the decision is queued for the next context version. Click **↶ Keep open** before saving to undo. Ignoring is for questions that truly don't apply; use an answer for anything you simply haven't decided.
 3. Click **Save**. The first time, Chrome asks you to choose a folder. Choose the **project folder itself** (for example `My_Product_Scope`, not `AKAM_Projects`). Saves are refused for any other folder name.
 
 **What Save does:**
@@ -449,7 +450,12 @@ This opens a local editor at `http://127.0.0.1:8765/`, reachable only from your 
 - **HTML**
 - **Print / Save as PDF**
 
-"Drafting notes" are excluded by default, and so are the *Needs PM input* markers if you untick them. The export always reflects the **current** scope file.
+The **Export** menu also has these switches, which apply to Word, HTML and Print / PDF:
+- **Include "Needs PM input" markers** (on by default).
+- **Include drafting notes** (off by default).
+- **Include evidence ratings (Strong / Moderate / Weak)** (on by default). Untick it for a clean document without the labels next to cited facts. It removes the standard forms `— *Weak*`, `— Weak-Moderate`, `(Weak)` and `(Weak-Moderate)`, and the rating word at the start of a bracket, so `(Strong, observed …)` becomes `(observed …)`. Free-text qualifiers such as `(Moderate for the cost)` stay as written, because removing them would change the sentence. The citations `[S#]` are kept. Check the downloaded file once before you share it.
+
+The export always reflects the **current** scope file. The ratings and markers are only hidden in the download; the `.md` keeps them.
 
 ---
 
@@ -621,7 +627,7 @@ This repository is meant to be shared. **The framework is safe to share inside y
 | Save says the scope changed since the page loaded | `/project-scope` (or another save) ran. Click **↻ Reload from folder**; your edits are kept |
 | The download doesn't show my latest edits | Refresh the page after `/project-scope` finishes. The export uses the current scope file |
 | `/project-research` stops with "nothing to read" | `references/` is empty and `sources.md` has no URLs. Add sources, or run `--market --internet --focus "<text>"` (see Step 3) |
-| References show *(no link recorded in context)* | The context's source inventory (§6) holds titles but no URLs for those sources. Record URLs in `sources.md` or the research, re-run `/project-research`, then `/project-scope`. A link is never invented |
+| References show *(no link recorded in context)* | The context's source inventory (§6) holds titles but no URLs for those sources, and they aren't files in `references/`. (Static files show their file name instead.) Record URLs in `sources.md` or the research, re-run `/project-research`, then `/project-scope`. A link is never invented |
 | Market or internet research fails | Web tools are disabled by your org's managed settings. Ask your admin, or use `--references` only |
 | Completion % dropped after a rewrite | Placeholder answers ("TBD") were counted in the editor but not by the scope-writer. Answer those questions properly |
 | Brief or log page looks stale | `python3 .claude/pmkit/pm.py build <P> all` (the hook only refreshes after Claude's own file edits) |

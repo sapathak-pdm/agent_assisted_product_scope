@@ -13,6 +13,7 @@
     return CFG;
   }
   const SCORE = { answered: 1, partial: 0.5, unanswered: 0 };
+  const IGNORED = 'ignored'; // PM decided the question does not apply: kept in the record, left out of every percentage
   const MARKER_RE = /Needs PM input:\*{0,2}\s*([A-Z]+-\d+\.\d+(?:\s*,\s*[A-Z]+-\d+\.\d+)*)/;
   const LIST_RE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
   const HR_RE = /^\s*(-{3,}|\*{3,})\s*$/;
@@ -34,18 +35,19 @@
   // ------------------------------------------------------------- scoring (mirror of pm.py score_run)
   function scoreRun(rec) {
     const secs = rec.sections, stage = String(rec.stage || '').includes('EC') ? 'EC' : 'PB';
-    const pct = qs => qs.length ? pyRound(100 * qs.reduce((a, q) => a + (SCORE[q.status] || 0), 0) / qs.length) : 0;
+    const live = qs => qs.filter(q => q.status !== IGNORED);
+    const pct = qs => { const l = live(qs); return l.length ? pyRound(100 * l.reduce((a, q) => a + (SCORE[q.status] || 0), 0) / l.length) : (qs.length ? 100 : 0); };
     secs.forEach(s => {
       s.pct = pct(s.questions); s.required = s.stage === 'PB' || stage === 'EC';
       s.state = s.pct === 100 ? 'complete' : (s.pct > 0 ? 'partial' : 'missing');
     });
     const allq = secs.flatMap(s => s.questions), reqq = secs.filter(s => s.required).flatMap(s => s.questions), groups = {};
     secs.forEach(s => { (groups[s.group] = groups[s.group] || []).push(...s.questions); });
-    const count = qs => Object.fromEntries(Object.keys(SCORE).map(k => [k, qs.filter(q => q.status === k).length]));
+    const count = qs => Object.fromEntries(Object.keys(SCORE).concat(IGNORED).map(k => [k, qs.filter(q => q.status === k).length]));
     rec.summary = {
       stage, required_pct: pct(reqq), overall_pct: pct(allq),
       groups: Object.fromEntries(Object.entries(groups).map(([g, qs]) => [g, pct(qs)])),
-      counts: count(allq), required_counts: count(reqq), total: allq.length, required_total: reqq.length,
+      counts: count(allq), required_counts: count(reqq), total: allq.length - count(allq).ignored, required_total: reqq.length - count(reqq).ignored,
     };
     return rec;
   }
@@ -181,7 +183,7 @@
       const m = sg.id && meta[sg.id];
       if (m && sg.kind !== 'group') Object.assign(b, {
         stage: m.stage, required: m.required, pct: m.pct,
-        open: m.questions.filter(q => q.status !== 'answered').map(q => ({ id: q.id, text: q.text, status: q.status, note: q.note || '' })),
+        open: m.questions.filter(q => q.status !== 'answered' && q.status !== IGNORED).map(q => ({ id: q.id, text: q.text, status: q.status, note: q.note || '' })),
       });
       out.push(b);
     });
@@ -222,6 +224,14 @@
       if (ans.length > MAX_ANSWER) throw new Error(`${qid}: answer is longer than ${MAX_ANSWER} characters.`);
       seen.add(qid); answers.push([qid, ans]);
     });
+    const ignored = [];
+    Object.entries(changes.ignores || {}).forEach(([qid, on]) => {
+      if (!on || seen.has(qid)) return;
+      if (!qmap[qid]) throw new Error(`Unknown question id: ${qid}`);
+      if (qmap[qid].q.status === 'answered') throw new Error(`${qid} is already answered, so it cannot be ignored.`);
+      if (qmap[qid].q.status === IGNORED) return;
+      seen.add(qid); ignored.push(qid);
+    });
     const edits = {};
     Object.entries(changes.edits || {}).forEach(([key, raw]) => {
       const sg = segBy[key];
@@ -238,16 +248,19 @@
       if (!(e.sec.id in edits)) throw new Error(`${qid}: tick "answered by my edit" only on a section you edited.`);
       covered.push(qid);
     });
-    if (!answers.length && !Object.keys(edits).length) throw new Error('No changes to save.');
-    const done = new Set([...answers.map(a => a[0]), ...covered]);
+    if (!answers.length && !ignored.length && !Object.keys(edits).length) throw new Error('No changes to save.');
+    const done = new Set([...answers.map(a => a[0]), ...covered, ...ignored]);
 
     const bySec = {};
     answers.forEach(([qid, ans]) => { const id = qmap[qid].sec.id; (bySec[id] = bySec[id] || []).push([qid, ans]); });
+    const igSec = {};
+    ignored.forEach(qid => { const id = qmap[qid].sec.id; (igSec[id] = igSec[id] || []).push(qid); });
+    const ignBullet = qid => `- **${qid}** *${qmap[qid].q.text}* Ignored by the PM (not applicable). [PM]`;
     const headerFields = (lastRun.sections.find(s => s.id === 'HDR-1') || { questions: [] }).questions.map(q => q.text.replace(/\?$/, ''));
     const out = [];
     segs.forEach(sg => {
       let sl = lines.slice(sg.start, sg.end);
-      const touched = sg.key in edits || bySec[sg.id] || sl.some(l => { const m = MARKER_RE.exec(l); return m && m[1].split(',').some(x => done.has(x.trim())); });
+      const touched = sg.key in edits || bySec[sg.id] || igSec[sg.id] || sl.some(l => { const m = MARKER_RE.exec(l); return m && m[1].split(',').some(x => done.has(x.trim())); });
       if (!touched) { out.push(...sl); return; }
       if (sg.key in edits) {
         const head = sg.heading ? [sl[0]] : [], rest = sl.slice(head.length), markers = rest.filter(isMarker);
@@ -269,6 +282,7 @@
         const parts = ans.split('\n');
         insertPmBullet(sl, 0, sl.length, [`- **${qid}** *${q.text}* ${parts[0].trim()} [PM]`].concat(parts.slice(1).filter(p => p.trim()).map(p => '  ' + p.trim())));
       });
+      (igSec[sg.id] || []).forEach(qid => insertPmBullet(sl, 0, sl.length, [ignBullet(qid)]));
       sl = sl.reduce((acc, l) => {
         const m = MARKER_RE.exec(l);
         if (m) {
@@ -283,6 +297,12 @@
       out.push(...sl);
     });
     // answers for template sections that have no heading in the document yet: append, like pm.py did
+    Object.keys(igSec).forEach(id => {      // ignored questions whose section has no heading yet: nothing to trim, record the decision
+      if (segs.some(s => s.id === id) || bySec[id]) return;
+      const sec = lastRun.sections.find(s => s.id === id), sl = ['', `## ${sec.name}`];
+      igSec[id].forEach(qid => insertPmBullet(sl, 1, sl.length, [ignBullet(qid)]));
+      out.push(...sl);
+    });
     Object.keys(bySec).forEach(id => {
       if (id === 'HDR-1' || segs.some(s => s.id === id)) return;
       const sec = lastRun.sections.find(s => s.id === id), sl = ['', `## ${sec.name}`];
@@ -293,7 +313,7 @@
       out.push(...sl);
     });
     const edited = Object.entries(edits).map(([key, text]) => { const s = segBy[key]; return { key, id: s.id, name: s.name, group: s.group, kind: s.kind, text }; });
-    return { text: out.join('\n'), answered: answers.map(a => a[0]), answers, covered, edited };
+    return { text: out.join('\n'), answered: answers.map(a => a[0]), answers, covered, ignored, edited };
   }
 
   /* Everything one Save produces: the new scope text plus the records to append.
@@ -307,9 +327,10 @@
     const rec = clone(lastRun);
     Object.assign(rec, { ts, run, source: 'pm-edit', base_run: lastRun.run, scope_version: vn, warnings: [],
       edited_sections: res.edited.map(e => e.id || e.key) });
-    const ans = new Set(res.answered), cov = new Set(res.covered);
+    const ans = new Set(res.answered), cov = new Set(res.covered), ign = new Set(res.ignored);
     rec.sections.forEach(s => s.questions.forEach(q => {
       if (ans.has(q.id)) Object.assign(q, { status: 'answered', evidence: ['PM'], note: `PM answer saved in scope editor (scope v${vn}); queued for the next context version` });
+      else if (ign.has(q.id)) Object.assign(q, { status: IGNORED, evidence: ['PM'], note: `Ignored by PM in scope editor (scope v${vn}): not applicable; queued for the next context version` });
       else if (cov.has(q.id)) Object.assign(q, { status: 'answered', evidence: ['PM'], note: `Answered by PM edit of the section text (scope v${vn}); queued for the next context version` });
     }));
     scoreRun(rec);
@@ -320,6 +341,11 @@
       pending.push({ ts, run, kind: 'answer', id: qid, section: secLabel(sec), question: q.text, answer: a, scope_version: vn });
       events.push(ev('pm-input', 'decision', `${qid}: ${short.slice(0, 120)}${short.length > 120 ? '…' : ''}`, [`Question: ${q.text}`, 'Queued for next context version']));
     });
+    res.ignored.forEach(qid => {
+      const { q, sec } = qmap[qid];
+      pending.push({ ts, run, kind: 'ignore', id: qid, section: secLabel(sec), question: q.text, answer: 'Ignored by the PM: this question does not apply. Do not list it as open and leave it out of the completion score.', scope_version: vn });
+      events.push(ev('pm-input', 'decision', `${qid}: ignored by PM (not applicable)`, [`Question: ${q.text}`, 'Queued for next context version; excluded from the completion score']));
+    });
     res.edited.forEach(e => {
       const sec = e.id && lastRun.sections.find(s => s.id === e.id);
       const covers = res.covered.filter(qid => qmap[qid].sec.id === e.id);
@@ -329,17 +355,31 @@
       events.push(ev('pm-edit', 'write', `${e.name || e.key} edited by PM`, (covers.length ? [`Marked answered by the edit: ${covers.join(', ')}`] : [])
         .concat([e.kind === 'notes' ? 'Drafting notes: not queued for the context' : 'Queued for next context version'])));
     });
-    events.push(ev('scope-edit', 'version', `${CFG.label} v${vn} saved from editor (${res.answers.length} answers, ${res.edited.length} section edits)`,
+    events.push(ev('scope-edit', 'version', `${CFG.label} v${vn} saved from editor (${res.answers.length} answers, ${res.ignored.length} ignored, ${res.edited.length} section edits)`,
       [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /project-scope folds them into a new context version'],
       [`scopes/${project}_${CFG.stem}.md`, `log/scope_versions/${project}_${CFG.stem}_v${vn}.md`]));
-    return { text: res.text, rec, pending, events, answered: res.answered, covered: res.covered, edited: res.edited.map(e => e.id || e.key) };
+    return { text: res.text, rec, pending, events, answered: res.answered, covered: res.covered, ignored: res.ignored, edited: res.edited.map(e => e.id || e.key) };
   }
 
   // ------------------------------------------------------------- report data (mirrors pm.py builders)
+  /* Evidence-strength notations (Strong / Moderate / Weak) in rendered section HTML.
+     Removes the standard forms: "— <em>Weak</em>", "— Weak-Moderate", "(Weak)", "(Weak-Moderate)", and the rating word at the start of a bracket
+     ("(Strong, observed …)" becomes "(observed …)"). Free-text qualifiers such as "(Moderate for the cost)" or "(Strong; region count Moderate)"
+     are left as written, because removing them would change the sentence. */
+  function stripRatings(html) {
+    const R = '(?:Strong|Moderate|Weak)', RR = R + '(?:\\s*[-\\u2013/]\\s*' + R + ')?';   // "Weak" or "Weak-Moderate"
+    return String(html)
+      .replace(new RegExp('\\s*[\\u2014\\u2013-]\\s*<em>' + RR + '</em>', 'g'), '')
+      .replace(new RegExp('\\s*[\\u2014\\u2013]\\s*' + RR + '(?=\\s*(?:<span class="cite"|[.;,)]|$))', 'g'), '')
+      .replace(new RegExp('<em>' + RR + '</em>', 'g'), '')
+      .replace(new RegExp('\\s*\\(' + RR + '\\)', 'g'), '')
+      .replace(new RegExp('\\(' + RR + '\\s*,\\s*', 'g'), '(');
+  }
+
   function evaluationRuns(runs) {
     return runs.map(r => ({ ts: r.ts, run: r.run, context_version: r.context_version || null, summary: r.summary,
       sections: r.sections.map(s => ({ id: s.id, group: s.group, name: s.name, stage: s.stage, pct: s.pct, required: s.required, state: s.state,
-        open: s.questions.filter(q => q.status !== 'answered').map(q => q.text) })) }));
+        open: s.questions.filter(q => q.status !== 'answered' && q.status !== IGNORED).map(q => q.text) })) }));
   }
   function docState(o) {
     const last = o.runs.length ? o.runs[o.runs.length - 1] : null;
@@ -357,7 +397,7 @@
     return html.replace(DATA_RE, (m, a, b, c) => a + payload + c);
   }
 
-  const API = { GROUPS, CFG, configure, SCORE, MARKER_RE, MAX_ANSWER, esc, nowIso, runId, scoreRun, split, editText, mdToHtml, inline, blocks,
+  const API = { GROUPS, CFG, configure, SCORE, IGNORED, stripRatings, MARKER_RE, MAX_ANSWER, esc, nowIso, runId, scoreRun, split, editText, mdToHtml, inline, blocks,
     applyChanges, buildSave, evaluationRuns, docState, parseJsonl, readData, writeData };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PMScope = API;
 })(typeof window !== 'undefined' ? window : this);
