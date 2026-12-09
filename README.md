@@ -302,7 +302,7 @@ Leave the unknowns blank. Blank is honest.
 | Put this | Here | Picked up by |
 |---|---|---|
 | PDFs, decks, docs, spreadsheets, notes | `<Project>/references/` | `/project-research --references` |
-| Links to wiki pages, public docs | one per line in `<Project>/references/sources.md` | `/project-research --references` |
+| Links to wiki pages, public docs | one per line in `<Project>/references/sources.md` (plain, numbered or Markdown-link lines all work) | `/project-research --references` |
 | Value-confirmation documents (peer, engineering, SRE) | `<Project>/value/` | `/project-value` |
 
 > *PM tip:* curate before you dump. Five authoritative documents beat fifty tangential ones. If a source is about an adjacent product, say so when you confirm the run. The agents will tag it "context only".
@@ -487,11 +487,23 @@ The export always reflects the **current** scope file. The ratings and markers a
 | `research-reader` | Reads the files and URLs it's given from `references/` | Read, Glob, Grep, WebFetch, Write | `research/references_research_v<N>.md` |
 | `market-researcher` | Market and competitive web research | Read, Grep, WebSearch, WebFetch, Write | `research/market_research_v<N>.md` |
 | `internet-researcher` | News, trends, incidents, thought leadership, blog angles | Read, Grep, WebSearch, WebFetch, Write | `research/internet_research_v<N>.md` |
-| `context-curator` | Merges research and PM input into the next context version | Read, Grep, Write | `<Project>_context_v<N+1>.md` |
-| `scope-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format | Read, Write, Edit, Glob | `scopes/<Project>_<stem>.md` (ending in a `## References` list of every cited source) + a status file |
+| `context-curator` | Merges research and PM input (answers, section rewrites and **ignored questions**) into the next context version; records a URL or file name for every source in §6 | Read, Grep, Write | `<Project>_context_v<N+1>.md` |
+| `scope-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format. Ends with a `## References` list, and honors questions you ignored | Read, Write, Edit, Glob (file names in `references/` only) | `scopes/<Project>_<stem>.md` + a status file |
 | `value-summarizer` | Summarizes `value/` documents | Read, Glob, Write | `research/value_summary_v<N>.json` |
 
 Every agent runs the project guard first. Each one writes only the exact output path it was given, and never overwrites a versioned file.
+
+**What the `scope-writer` does with the latest changes**
+- **References, in this order:** a URL the context records; otherwise, for a static file, its **file name** linked as `../references/<file>` (it may `Glob` `references/` to match names, and never opens the files); otherwise *(no link recorded in context)*. It never invents a URL or file name.
+- **Linkable citations:** inline citations stay plain `[S#]` tags, and every References entry starts with the bare tag. The document page turns each `[S14]` into a link to its entry, and the exports keep the links.
+- **Ignored questions:** if the context records that you ignored a question, the writer leaves it out of the *Needs PM input* marker, writes no answer, reports status `ignored` (left out of the score) and keeps a one-line *Ignored by the PM* record in the section.
+- **Your text wins:** a section you rewrote in the editor is used word for word; the writer only adds newer evidence after it.
+
+**What the `context-curator` does with the latest changes**
+- Handles `ignore` items from the editor as `[PM]` decisions: removed from the open questions, never answered on your behalf.
+- Records the URL (or the file name for static files) of every source in the §6 inventory, which is what the writer links from.
+
+**The `research-reader`** reads every URL in `sources.md`. Numbered lines (`1. https://…`) and Markdown links (`[title](https://…)`) are found, not only lines that start with `http`. URLs already in the lock file are skipped unless you use `--force`.
 
 ### Skills (`.claude/skills/`)
 | Type | Skills |
