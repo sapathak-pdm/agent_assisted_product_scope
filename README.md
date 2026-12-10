@@ -19,7 +19,8 @@
 - 💾 **Your answers are queued and folded in later, so a regeneration can't silently drop them.**
 - 🧯 **If the file changes under you, Save stops and keeps your draft instead of overwriting it.**
 - 📊 **A live completion score shows how close you are to the stage gate and what is blocking you.**
-- ✍️ **Edit and answer questions in the browser, save, and the context and scope update themselves.**
+- ✍️ **Edit and answer questions in the browser, save, and the context and validation update themselves.**
+- 🗣️ **A final step rewrites the validated evidence in your own voice, with no labels or gap commentary, and a mechanical check guarantees it adds no fact.**
 - 📎 **A built-in References section lists every source the document cites, with links where they exist.**
 - 🧾 **Every step is logged, so any number can be traced back to where it came from.**
 - 🤝 **Each agent hands off through a file and a checked status, so no step relies on anyone's memory.**
@@ -72,10 +73,11 @@ It turns raw inputs into a **Product Scope / Product Requirements Document** (or
 | A product idea and some keywords | Market and competitive research (`[M#]`), industry and threat research (`[W#]`) |
 | Value-confirmation documents from peers | A versioned value summary report (`[V#]`) |
 | Your decisions and answers | A **single source of truth** (the *context file*), versioned on every change |
-| — | The project's **document** in template format (scope, idea brief or outcome proposal), exportable to Word, HTML and PDF |
+| — | A **validation document**: the template filled in with citations, evidence-strength labels and explicit gaps |
+| — | The **final document** in your voice (scope, idea brief or outcome proposal), exportable to Word, HTML and PDF |
 | — | An **open-questions report**, a **completion score** against the stage gate, an **activity log**, and a **project landing page** |
 
-The scope is written **only** from the context file. Research feeds the context; the context feeds the scope. That separation is what makes the document defensible in a review.
+The validation document is written **only** from the context file, and the final document **only** from the validation document. Research feeds the context; the context feeds the validation; the validation feeds the final document. That separation is what makes the result defensible in a review.
 
 ---
 
@@ -240,23 +242,32 @@ claude
 ## 7. The workflow at a glance
 
 ```
- ┌──────────────┐   ┌───────────────────┐   ┌─────────────────┐   ┌────────────────────┐
- │ /pm-init│──▶│ /pm-research │──▶│ /pm-validate  │──▶│ /pm-evaluate  │
- │ set up folder│   │ references·market │   │ context → scope │   │ (runs automatically)│
- │ context v1   │   │ ·internet         │   │ + open questions│   │ completion score   │
- └──────────────┘   │ → context v2, v3… │   └────────┬────────┘   └────────────────────┘
-                    └─────────▲─────────┘            │
-                              │                      ▼
-        new sources ──────────┘        ┌──────────────────────────────┐
-                                       │ PM closes gaps:               │
-                                       │  • answer in chat, or         │
-                                       │  • edit + Save in the browser │
-                                       │ then re-run /pm-validate    │
-                                       └──────────────────────────────┘
+ ┌───────────┐   ┌─────────────────┐   ┌──────────────────┐   ┌──────────────────┐   ┌──────────────────┐
+ │ /pm-init  │──▶│ /pm-research    │──▶│ /pm-validate     │──▶│ /pm-scope        │──▶│ Export           │
+ │ folder,   │   │ references ·    │   │ context →        │   │ validation →     │   │ Word · HTML · PDF│
+ │ context v1│   │ market ·        │   │ evidence form    │   │ final document   │   │ from the final   │
+ └───────────┘   │ internet        │   │ (labels, gaps,   │   │ in YOUR voice    │   │ page             │
+                 │ → context v2, v3│   │ open questions)  │   │ (final-check:    │   └──────────────────┘
+                 └────────▲────────┘   └────────┬─────────┘   │ adds no facts)   │
+                          │                     │             └────────▲─────────┘
+        new sources ──────┘                     ▼                      │
+                                   ┌─────────────────────────┐         │
+                                   │ PM closes the gaps:     │         │ re-run when the
+                                   │  • answer or ignore in  │         │ validation or
+                                   │    chat, or             │─────────┘ context changes
+                                   │  • edit + Save in the   │
+                                   │    validation editor    │──▶ back to /pm-validate
+                                   └─────────────────────────┘
 
- Final step:  /pm-validate (evidence form) ──▶ /pm-scope (your voice, Word/HTML/PDF)
+ /pm-evaluate runs automatically after every /pm-validate (completion score, blockers, trend).
  Side tracks any time:  /pm-value (value documents) · /pm-log (activity) · /pm-brief (landing page)
 ```
+
+| Step | Reads | Writes |
+|---|---|---|
+| `/pm-research` | `references/`, `sources.md`, the web | `research/*_v<N>.md`, the next context version |
+| `/pm-validate` | the latest context only | `validation/<P>_<stem>_validation.md`, the editor page, the open-question and evaluation reports |
+| `/pm-scope` | the validation document only | `scopes/<P>_<stem>.md`, the final page `reports/<P>_<stem>.html` |
 
 **The loop that matters:** research → context → validation → *your answers* → context → validation. When the validation is where you want it, run `/pm-scope` for the final document. Each pass makes the document more complete and leaves a version behind.
 
