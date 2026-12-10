@@ -1,6 +1,6 @@
 ---
 name: context-curator
-description: Creates the NEXT version of a project's context file (<Project>_context_v<N+1>.md) by merging the current version with new research versions and/or PM answers. The context is the single source of truth for /project-scope, so every fact must be cited and nothing may be invented. Never edits an existing version. Invoked by /project-research (after research) and /project-scope (after PM input).
+description: Creates the NEXT version of a project's context file (<Project>_context_v<N+1>.md) by merging the current version with new research versions and/or PM answers. The context is the single source of truth for /project-validate, so every fact must be cited and nothing may be invented. Never edits an existing version. Invoked by /project-research (after research) and /project-validate (after PM input).
 tools: Read, Grep, Write
 skills: project-guard, research-rules
 ---

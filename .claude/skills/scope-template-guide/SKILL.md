@@ -1,6 +1,6 @@
 ---
 name: scope-template-guide
-description: Section-by-section guidance for writing the Akamai Product Scope / Product Req Document from the fixed template (AKAM_Projects/templates/product-scope-template.md). Covers stage requirements (Product Brief vs EC), what good looks like, common mistakes, and the strict rule that content comes only from the matching context §4 block. Loaded by scope-writer.
+description: Section-by-section guidance for writing the Akamai Product Scope / Product Req Document from the fixed template (AKAM_Projects/templates/product-scope-template.md). Covers stage requirements (Product Brief vs EC), what good looks like, common mistakes, and the strict rule that content comes only from the matching context §4 block. Loaded by validation-writer.
 user-invocable: false
 ---
 

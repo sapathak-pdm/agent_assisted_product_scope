@@ -45,7 +45,7 @@ Anything other than **yes** means stop. Log it as `guard/skipped`. If the PM nam
 ## Part B: Agents (first step of every agent)
 1. If `PROJECT:` or `confirmed: yes` is missing, return `GUARD FAIL: project not confirmed by PM` and do nothing.
 2. Re-check ownership: the latest context's line 1 and Project folder field, as in A2. On failure, return `GUARD FAIL: <check>`.
-3. **Read boundary:** only `PROJECT/**`, plus the project type's template in `AKAM_Projects/templates/` (`product-scope-template.md`, `idea-template.md` or `outcome-proposal-template.md`; scope-writer only), your own skills, and the web (web-research agents and URLs in `sources.md`).
+3. **Read boundary:** only `PROJECT/**`, plus the project type's template in `AKAM_Projects/templates/` (`product-scope-template.md`, `idea-template.md` or `outcome-proposal-template.md`; validation-writer only), your own skills, and the web (web-research agents and URLs in `sources.md`).
 4. **Write boundary:** write **only the exact output path(s) the caller gave you**, and always inside PROJECT. Never overwrite an existing versioned file (`*_v<N>.*`). Never write lock files, `log/` or `reports/`; those belong to the main session and the toolkit.
 5. **Source purity:** `[S#]` must point to `PROJECT/references/`; `[M#]` and `[W#]` must point to your own Source index; `[V#]` must point to `PROJECT/value/`. If a source seems to be about a different product or project, flag it.
 6. Return the list of files written.

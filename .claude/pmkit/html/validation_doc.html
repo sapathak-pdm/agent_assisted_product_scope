@@ -202,20 +202,20 @@ async function writeText(dir,path,text){const w=await (await fileH(dir,path,true
 async function appendText(dir,path,text){if(!text)return;const fh=await fileH(dir,path,true),f=await fh.getFile(),old=f.size?await f.text():'';
  const w=await fh.createWritable({keepExistingData:true});await w.write({type:'write',position:f.size,data:(old&&!old.endsWith('\n')?'\n':'')+text});await w.close()}
 async function checkDir(h){
- if(h.name!==P)throw new Error(`choose the project folder named "${P}" (the one that contains scopes/ and log/). You chose "${h.name}"`);
- try{await fileH(h,`scopes/${P}_${DOC.stem}.md`,false)}catch(e){throw new Error(`"${h.name}" has no scopes/${P}_${DOC.stem}.md. Choose the project folder`)}}
+ if(h.name!==P)throw new Error(`choose the project folder named "${P}" (the one that contains validation/ and log/). You chose "${h.name}"`);
+ try{await fileH(h,`validation/${P}_${DOC.stem}_validation.md`,false)}catch(e){throw new Error(`"${h.name}" has no validation/${P}_${DOC.stem}_validation.md. Choose the project folder`)}}
 async function getDir(){
  let h=null;try{h=await idbGet(P)}catch(e){}
  if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted'){await checkDir(h);return h}}catch(e){/* stale or moved folder: ask again */}}
  toast(`Choose the project folder <b>${esc(P)}</b> (inside AKAM_Projects) and allow editing.`,8000);
  h=await window.showDirectoryPicker({id:'pmscope',mode:'readwrite'});
  await checkDir(h);try{await idbSet(P,h)}catch(e){}return h}
-async function latestVersion(dir){let n=0,file=null;const rx=new RegExp('^'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_'+DOC.stem+'_v(\\d+)\\.md$');
- try{const d=await subdir(dir,['log','scope_versions'],false);for await(const [name] of d.entries()){const m=rx.exec(name);if(m&&+m[1]>n){n=+m[1];file=name}}}catch(e){if(e.name!=='NotFoundError')throw e}
- return {n,text:file?await readText(dir,'log/scope_versions/'+file):null}}
-async function readRuns(dir){return E.parseJsonl(await readText(dir,'log/scope_runs.jsonl',true)).map(E.scoreRun)}
+async function latestVersion(dir){let n=0,file=null;const rx=new RegExp('^'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_'+DOC.stem+'_validation_v(\\d+)\\.md$');
+ try{const d=await subdir(dir,['log','validation_versions'],false);for await(const [name] of d.entries()){const m=rx.exec(name);if(m&&+m[1]>n){n=+m[1];file=name}}}catch(e){if(e.name!=='NotFoundError')throw e}
+ return {n,text:file?await readText(dir,'log/validation_versions/'+file):null}}
+async function readRuns(dir){return E.parseJsonl(await readText(dir,'log/validation_runs.jsonl',true)).map(E.scoreRun)}
 async function stateFromFolder(dir){
- const md=await readText(dir,`scopes/${P}_${DOC.stem}.md`),runs=await readRuns(dir),v=await latestVersion(dir);
+ const md=await readText(dir,`validation/${P}_${DOC.stem}_validation.md`),runs=await readRuns(dir),v=await latestVersion(dir);
  const pending=E.parseJsonl(await readText(dir,'log/pm_input_pending.jsonl',true)).length;
  return E.docState({doc:DOC,project:P,md,hash:await sha(md),version:v.n,inSync:v.text===md,runs,pending})}
 async function reloadFromFolder(){const dir=await getDir();ST=await stateFromFolder(dir);render();toast(`Loaded the latest ${LBLl} from the folder. Your unsaved changes are kept.`)}
@@ -223,7 +223,7 @@ async function patchReport(dir,path,fn,warn){
  try{const html=await readText(dir,path);const d=E.readData(html);if(!d)throw new Error('no data block');await writeText(dir,path,E.writeData(html,fn(d)||d))}
  catch(e){warn.push(`${path} (${e.name==='NotFoundError'?'not found':e.message})`)}}
 async function folderSave(changes){
- const dir=await getDir(),scopeRel=`scopes/${P}_${DOC.stem}.md`;
+ const dir=await getDir(),scopeRel=`validation/${P}_${DOC.stem}_validation.md`;
  const md=await readText(dir,scopeRel);
  if(await sha(md)!==ST.hash)throw conflictError('The scope file changed since this page loaded (for example, ${CMD} ran).');
  const runs=await readRuns(dir);if(!runs.length)throw new Error('no run recorded yet. Run ${CMD} first');
@@ -231,21 +231,21 @@ async function folderSave(changes){
  const version=(await latestVersion(dir)).n+1;
  const out=E.buildSave({project:P,md,lastRun:last,changes,version});
  // order: snapshot first, then the live scope, then the logs, so a failure never leaves an unversioned scope
- await writeText(dir,`log/scope_versions/${P}_${DOC.stem}_v${version}.md`,out.text);
+ await writeText(dir,`log/validation_versions/${P}_${DOC.stem}_validation_v${version}.md`,out.text);
  await writeText(dir,scopeRel,out.text);
- await appendText(dir,'log/scope_runs.jsonl',JSON.stringify(out.rec)+'\n');
+ await appendText(dir,'log/validation_runs.jsonl',JSON.stringify(out.rec)+'\n');
  await appendText(dir,'log/pm_input_pending.jsonl',out.pending.map(x=>JSON.stringify(x)+'\n').join(''));
  await appendText(dir,'log/events.jsonl',out.events.map(x=>JSON.stringify(x)+'\n').join(''));
  // refresh the reports by replacing their embedded data (same templates, new numbers)
  const allRuns=runs.concat([out.rec]),events=E.parseJsonl(await readText(dir,'log/events.jsonl',true));
  const pending=E.parseJsonl(await readText(dir,'log/pm_input_pending.jsonl',true)).length,gen=E.nowIso(),warn=[];
  const state=E.docState({doc:DOC,project:P,md:out.text,hash:await sha(out.text),version,inSync:true,runs:allRuns,pending});
- await patchReport(dir,`reports/${P}_${DOC.stem}_status.html`,d=>Object.assign(d,{generated:gen,runs:allRuns}),warn);
+ await patchReport(dir,`reports/${P}_${DOC.stem}_validation_status.html`,d=>Object.assign(d,{generated:gen,runs:allRuns}),warn);
  await patchReport(dir,`reports/${P}_evaluation.html`,d=>Object.assign(d,{generated:gen,runs:E.evaluationRuns(allRuns)}),warn);
  await patchReport(dir,`log/${P}_log.html`,d=>Object.assign(d,{generated:gen,events}),warn);
  await patchReport(dir,`${P}_brief.html`,d=>{d.generated=gen;d.scope=Object.assign(d.scope||{},{exists:true,summary:out.rec.summary,runs:allRuns.length,version,pending_pm_inputs:pending});
   d.log=Object.assign(d.log||{},{count:events.length,recent:events.slice(-12).reverse()});return d},warn);
- await patchReport(dir,`reports/${P}_${DOC.stem}.html`,()=>state,warn);
+ await patchReport(dir,`reports/${P}_${DOC.stem}_validation.html`,()=>state,warn);
  return {state,out,warn}}
 
 // ---------------------------------------------------------------- export
@@ -256,7 +256,7 @@ function exportBody(){const m=$('x-markers').checked,n=$('x-notes').checked,ev=$
   h+=(b.kind==='section'||b.kind==='notes'||(b.kind==='extra'&&b.name)?`<h2>${esc(b.name)}</h2>`:'')+x});return h}
 const XCSS='a.cite{color:inherit;text-decoration:none}body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#1f3864;margin:18pt 0 6pt}h2{font-size:14pt;color:#2f5496;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;font-size:10pt}th{background:#e7ecf5}.marker{background:#fff4ce;border-left:3pt solid #c09000;padding:4pt 8pt}.cite{color:#666;font-size:9pt}blockquote{color:#555;border-left:2pt solid #ccc;padding-left:8pt}';
 function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const fname=ext=>`${P}_${DOC.stem}${ST.scope_version?'_v'+ST.scope_version:''}.${ext}`;
+const fname=ext=>`${P}_${DOC.stem}_validation${ST.scope_version?'_v'+ST.scope_version:''}.${ext}`;
 $('x-doc').onclick=()=>dl(fname('doc'),'application/msword',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]--><style>@page{size:8.5in 11in;margin:1in}${XCSS}</style></head><body>${exportBody()}</body></html>`);
 $('x-html').onclick=()=>dl(fname('html'),'text/html',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><style>${XCSS}body{max-width:900px;margin:30px auto}</style></head><body>${exportBody()}</body></html>`);
 let PRINTSTRIP=false;

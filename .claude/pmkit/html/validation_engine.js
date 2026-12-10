@@ -1,11 +1,11 @@
-/* scope_engine.js: the single implementation of scope-document parsing, rendering and PM edits.
+/* validation_engine.js: the single implementation of validation-document parsing, rendering and PM edits.
    Injected into reports/<P>_scope.html by pm.py (render_str) and loadable in Node for tests.
    Pure functions only: no DOM, no file access. Callers (the page) handle hashing and I/O. */
 (function (root) {
   'use strict';
   // Per-project-type settings (scope | idea | outcome). Pages call configure(D.doc) first; defaults = scope.
   const GROUPS = { Why: 'WHY', Who: 'WHO', What: 'WHAT', How: 'HOW', When: 'WHEN' };
-  const CFG = { type: 'scope', label: 'Scope', stem: 'scope', command: '/project-scope' };
+  const CFG = { type: 'scope', label: 'Scope', stem: 'scope', command: '/project-validate' };
   function configure(doc) {
     if (!doc) return CFG;
     Object.assign(CFG, { type: doc.type || CFG.type, label: doc.label || CFG.label, stem: doc.stem || CFG.stem, command: doc.command || CFG.command });
@@ -343,7 +343,7 @@
     }));
     scoreRun(rec);
     const pending = [], events = [];
-    const ev = (step, type, summary, details, files) => ({ ts, run, skill: 'project-scope', step, type, status: 'ok', actor: 'PM', summary, details: details || [], files: files || [] });
+    const ev = (step, type, summary, details, files) => ({ ts, run, skill: 'project-validate', step, type, status: 'ok', actor: 'PM', summary, details: details || [], files: files || [] });
     res.answers.forEach(([qid, a]) => {
       const { q, sec } = qmap[qid], short = a.replace(/\s+/g, ' ');
       pending.push({ ts, run, kind: 'answer', id: qid, section: secLabel(sec), question: q.text, answer: a, scope_version: vn });
@@ -364,8 +364,8 @@
         .concat([e.kind === 'notes' ? 'Drafting notes: not queued for the context' : 'Queued for next context version'])));
     });
     events.push(ev('scope-edit', 'version', `${CFG.label} v${vn} saved from editor (${res.answers.length} answers, ${res.ignored.length} ignored, ${res.edited.length} section edits)`,
-      [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /project-scope folds them into a new context version'],
-      [`scopes/${project}_${CFG.stem}.md`, `log/scope_versions/${project}_${CFG.stem}_v${vn}.md`]));
+      [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /project-validate folds them into a new context version'],
+      [`validation/${project}_${CFG.stem}_validation.md`, `log/validation_versions/${project}_${CFG.stem}_validation_v${vn}.md`]));
     return { text: res.text, rec, pending, events, answered: res.answered, covered: res.covered, ignored: res.ignored, edited: res.edited.map(e => e.id || e.key) };
   }
 
@@ -394,7 +394,7 @@
     return { project: o.project, doc: o.doc || null, generated: nowIso(), exists: !!o.md, hash: o.hash, md: o.md,
       scope_version: o.version || null, in_sync: !!o.inSync, context_version: last ? last.context_version || null : null,
       run: last ? last.run : null, summary: last ? last.summary : null, last_run: last, pending_pm_inputs: o.pending || 0, live: null,
-      links: { status: `reports/${o.project}_${CFG.stem}_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `${o.project}_brief.html` } };
+      links: { status: `reports/${o.project}_${CFG.stem}_validation_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `${o.project}_brief.html` } };
   }
   function parseJsonl(text) { return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); }
   const DATA_RE = /(<\x73cript id="data" type="application\/json">)([\s\S]*?)(<\/\x73cript>)/;

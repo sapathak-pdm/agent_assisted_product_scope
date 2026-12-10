@@ -17,7 +17,7 @@ svg text{fill:var(--muted);font-size:10px}
 (function(){
 const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DOC=D.doc||{label:'Scope',stage_labels:{PB:'Product Brief',EC:'Execute Commit'},command:'/project-scope'},CMD=DOC.command,LBLl=DOC.label.toLowerCase(),SL=DOC.stage_labels,SAME=SL.PB===SL.EC;
+const DOC=D.doc||{label:'Scope',stage_labels:{PB:'Product Brief',EC:'Execute Commit'},command:'/project-validate'},CMD=DOC.command,LBLl=DOC.label.toLowerCase(),SL=DOC.stage_labels,SAME=SL.PB===SL.EC;
 const KEY='pmeval:'+D.project,S=Object.assign({sort:'template',req:'req',theme:null},JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const theme=()=>document.documentElement.setAttribute('data-theme',S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));

@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title><style>/*__BASE_CSS__*//*__BASE_CSS__*/
+.layout{display:grid;grid-template-columns:270px 1fr;gap:20px;padding:20px;max-width:1360px;margin:0 auto}
+nav.toc{position:sticky;top:120px;align-self:start;max-height:calc(100vh - 140px);overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px}
+nav.toc .g{font-weight:700;margin:10px 0 4px;text-transform:uppercase;font-size:11px;color:var(--muted);letter-spacing:.04em}
+nav.toc a{display:flex;justify-content:space-between;gap:6px;padding:2px 4px;border-radius:4px;color:var(--text)}nav.toc a:hover{background:var(--chip);text-decoration:none}
+nav.toc a.ed span:first-child::after{content:" ✎";color:var(--accent)}
+.badge{font-size:11px;border-radius:10px;padding:0 7px;background:var(--chip);color:var(--muted);white-space:nowrap}.badge.open{background:var(--warn);color:#fff}.badge.done{background:var(--ok);color:#fff}
+.paper{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:40px 56px;max-width:960px;font:15px/1.6 Georgia,"Times New Roman",serif}
+.paper h1{font:700 26px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:8px 0 18px}
+.paper h1.grp{font-size:22px;margin-top:38px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+.paper h2{font:600 18px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:28px 0 8px;display:flex;align-items:center;gap:8px}
+.paper h3,.paper h4{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.paper table{border-collapse:collapse;width:100%;margin:10px 0;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.paper th,.paper td{border:1px solid var(--border);padding:6px 8px;vertical-align:top;text-align:left}.paper th{background:var(--chip)}
+.paper blockquote{border-left:3px solid var(--border);margin:8px 0;padding:2px 12px;color:var(--muted)}
+.cite{color:var(--muted);font-size:.82em;white-space:nowrap}
+a.cite{text-decoration:none}a.cite:hover{text-decoration:underline;color:var(--accent)}a[name^=ref-]{scroll-margin-top:110px}li:has(>a[name^=ref-]:target){background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.marker{background:color-mix(in srgb,var(--warn) 14%,transparent);border-left:3px solid var(--warn);padding:6px 10px;font:13px -apple-system,sans-serif;border-radius:4px}
+.gaps-on .marker{display:none}
+section.notes{opacity:.75;border:1px dashed var(--border);padding:4px 14px;border-radius:6px;margin-top:24px}
+section.notes::before{content:"Drafting notes · excluded from Word export unless selected";font:11px -apple-system,sans-serif;color:var(--muted)}
+.edbtn{font:12px -apple-system,sans-serif;padding:1px 8px;margin-left:auto;opacity:.55}section:hover .edbtn{opacity:1}
+.edrow{display:flex;justify-content:flex-end}
+.editor{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--accent);border-radius:6px;margin:8px 0;background:color-mix(in srgb,var(--accent) 5%,var(--panel))}
+.editor .et{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);flex-wrap:wrap}.editor .et b{flex:1}
+.editor textarea.md{display:block;width:100%;min-height:180px;resize:vertical;border:0;border-bottom:1px solid var(--border);padding:10px 12px;font:13px/1.5 var(--mono);color:var(--text);background:var(--panel)}
+.editor .pv{padding:6px 14px;border-bottom:1px solid var(--border);font:15px/1.6 Georgia,serif;background:var(--panel)}
+.editor .cv{padding:6px 12px}.editor .cv label{display:flex;gap:6px;align-items:flex-start;margin:3px 0}.editor .cv code{font-weight:600}
+.editor .hint{padding:4px 12px 8px;color:var(--muted);font-size:12px}
+.warnline{background:color-mix(in srgb,var(--warn) 18%,transparent);padding:5px 12px;font-size:12px}
+.gap{font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:6px;margin:12px 0 4px;background:color-mix(in srgb,var(--warn) 6%,var(--panel))}
+.gap>.gh{padding:6px 12px;font-weight:600;display:flex;gap:8px;align-items:center}
+.gq{padding:8px 12px;border-top:1px solid var(--border)}
+.gq .qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gq code{font:12px var(--mono);font-weight:600}
+.st{font-size:11px;border-radius:10px;padding:0 7px;color:#fff}.st.unanswered{background:var(--fail)}.st.partial{background:var(--warn)}.st.ignored{background:var(--muted)}
+.gq .ignbtn{margin-left:auto;font:12px -apple-system,sans-serif;padding:1px 8px}.gq.ignoring{opacity:.75}.gq.ignoring .qt{text-decoration:line-through}
+.ev-off .ev{display:none}
+.req{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:10px;padding:0 6px}
+.gq .qt{margin:4px 0}.gq .nt{color:var(--muted);font-size:12px;margin-bottom:4px}
+.gq textarea{width:100%;min-height:56px;resize:vertical;font:13px/1.45 -apple-system,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:6px 8px}
+.gq textarea.dirty{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 25%,transparent)}
+.gq textarea:disabled{opacity:.6;cursor:not-allowed}
+.banner{margin-top:8px;font-size:12px;padding:6px 10px;border-radius:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.banner.live{background:color-mix(in srgb,var(--ok) 14%,transparent)}.banner.next{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.xnote{margin-top:6px;padding:5px 8px;border-radius:6px;background:color-mix(in srgb,var(--warn) 16%,transparent);font-size:12px}.banner.ro{background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.banner code{font:12px var(--mono);background:var(--chip);padding:1px 6px;border-radius:4px;user-select:all}.banner button{font-size:12px;padding:1px 8px}
+.savebar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--border);padding:10px 24px;display:none;gap:12px;align-items:center;justify-content:flex-end;z-index:9;box-shadow:0 -4px 12px rgba(0,0,0,.08)}
+.savebar.show{display:flex}.savebar .primary{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600;padding:6px 16px}
+.toast{position:fixed;right:20px;bottom:70px;background:var(--text);color:var(--panel);padding:10px 14px;border-radius:8px;max-width:460px;z-index:10;display:none;font-size:13px}
+.toast button{margin-left:6px}
+.menu{position:relative}.menu .pop{display:none;position:absolute;right:0;top:110%;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px 12px;width:270px;z-index:12;box-shadow:0 6px 18px rgba(0,0,0,.12);font-size:13px}
+.menu.open .pop{display:block}.pop label{display:flex;gap:6px;align-items:center;margin:4px 0}.pop button{width:100%;margin-top:6px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}nav.toc{display:none}.paper{padding:24px}}
+@media print{header.top,nav.toc,.savebar,.toast,.gap,.edbtn,.edrow,.editor,section.notes{display:none!important}.layout{display:block;padding:0}.paper{border:0;padding:0;max-width:none}.gaps-on .marker{display:block}body{background:#fff}}
+</style>
+<style>.stale{margin:8px 0 0;font-size:12px;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--warn) 16%,transparent)}
+.paper .openitems{border-left:3px solid var(--warn);padding-left:12px}</style></head><body>
+<header class="top"><div class="title"><h1>📄 __TITLE__</h1><span class="meta" id="meta"></span><span class="spacer"></span>
+<div class="menu" id="expmenu"><button id="expbtn">Export ▾</button><div class="pop">
+<label><input type="checkbox" id="x-open" checked> Include "Open items"</label>
+<label><input type="checkbox" id="x-refs" checked> Include References</label>
+<button id="x-doc">Download Word (.doc)</button><button id="x-html">Download HTML</button><button id="x-print">Print / Save as PDF</button>
+<div class="small muted" style="margin-top:6px">Open the .doc in Word, then File › Save As › .docx.</div></div></div>
+<button id="theme">◐</button></div>
+<div id="banner"></div></header>
+<div class="layout"><nav class="toc" id="toc"></nav><main><article class="paper" id="doc"></article></main></div>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>/*__SCOPE_ENGINE__*/</script>
+<script>
+(function(){
+const E=window.PMScope,$=id=>document.getElementById(id);
+const ST=JSON.parse($('data').textContent),P=ST.project,DOC=E.configure(ST.doc),LBL=DOC.label;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PK='pmfinaldoc:'+P;let PREF=JSON.parse(localStorage.getItem(PK)||'{}');
+const theme=()=>document.documentElement.setAttribute('data-theme',PREF.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+$('theme').onclick=()=>{PREF.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';localStorage.setItem(PK,JSON.stringify(PREF));theme()};theme();
+const rel=p=>p.startsWith('reports/')?p.slice(8):'../'+p;
+const V=ST.status.validation,F=ST.status.final;
+$('meta').textContent=`${LBL} · final v${F.version||'–'} · from validation v${F.validation_version_used||V.version||'–'} · context ${F.context_version_used||V.context_version||'–'} · generated ${String(ST.generated).replace('T',' ')}`;
+let b='';
+if(F.stale)b+=`<div class="stale">⚠️ The validation document or context moved on after this was written (validation v${V.version}, context ${V.context_version}). Run <code>/project-scope ${esc(P)}</code> to rewrite it.</div>`;
+if(F.hand_edited)b+=`<div class="stale">✎ This file has edits that are not in its last saved version. <code>/project-scope</code> will ask before it overwrites them.</div>`;
+b+=`<div class="small muted" style="margin-top:6px">Source of the facts: <a href="${esc(rel(ST.links.validation))}">validation document</a> · <a href="${esc(rel(ST.links.status))}">open questions</a> · <a href="${esc(rel(ST.links.evaluation))}">evaluation</a> · <a href="${esc(rel(ST.links.brief))}">brief</a></div>`;
+$('banner').innerHTML=b;
+const VIEW=E.blocks(ST.md,null);
+const isRefs=b=>/^references$/i.test(b.name||''),isOpen=b=>/^open items$/i.test(b.name||'');
+let h=`<h1>${esc(VIEW.title||P)}</h1>`,t='';
+VIEW.blocks.forEach((b,i)=>{const id='b'+i;
+ if(b.kind==='group'){h+=`<h1 class="grp" id="${id}">${esc(b.name)}</h1>`;t+=`<div class="g">${esc(b.name)}</div>`;return}
+ if(b.kind==='header'){h+=`<section id="${id}">${b.html}</section>`;return}
+ h+=`<section id="${id}"${isOpen(b)?' class="openitems"':''}>${b.name?`<h2>${esc(b.name)}</h2>`:''}${b.html}</section>`;
+ if(b.name)t+=`<a href="#${id}"><span>${esc(b.name)}</span></a>`});
+$('doc').innerHTML=h;$('toc').innerHTML=t;
+$('expbtn').onclick=e=>{e.stopPropagation();$('expmenu').classList.toggle('open')};document.addEventListener('click',e=>{if(!$('expmenu').contains(e.target))$('expmenu').classList.remove('open')});
+function exportBody(){const o=$('x-open').checked,r=$('x-refs').checked;let x=`<h1>${esc(VIEW.title||P)}</h1>`;
+ VIEW.blocks.forEach(b=>{if(b.kind==='group'){x+=`<h1>${esc(b.name)}</h1>`;return}if(isOpen(b)&&!o)return;if(isRefs(b)&&!r)return;
+  x+=(b.kind!=='header'&&b.name?`<h2>${esc(b.name)}</h2>`:'')+(b.html||'')});return x}
+const XCSS='a.cite{color:inherit;text-decoration:none}body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#1f3864;margin:18pt 0 6pt}h2{font-size:14pt;color:#2f5496;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;font-size:10pt}th{background:#e7ecf5}.cite{color:#555;font-size:9pt}blockquote{border-left:3px solid #bbb;margin:6pt 0;padding-left:8pt;color:#555}code{font-family:Consolas,monospace}';
+function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const fname=ext=>`${P}_${DOC.stem}${F.version?'_v'+F.version:''}.${ext}`;
+$('x-doc').onclick=()=>dl(fname('doc'),'application/msword',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>${XCSS}</style></head><body>${exportBody()}</body></html>`);
+$('x-html').onclick=()=>dl(fname('html'),'text/html',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><style>${XCSS}body{max-width:900px;margin:30px auto}</style></head><body>${exportBody()}</body></html>`);
+$('x-print').onclick=()=>{$('expmenu').classList.remove('open');window.print()};
+})();
+</script></body></html>

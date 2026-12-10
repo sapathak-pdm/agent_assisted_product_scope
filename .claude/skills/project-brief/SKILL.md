@@ -10,7 +10,7 @@ argument-hint: <Project>
 
 ## When it updates (automatically)
 - every time any skill logs an event (`pm.py log …` rebuilds it)
-- every time `/project-scope` records a run (any project type) (`pm.py scope-record`)
+- every time `/project-validate` records a run (any project type) (`pm.py validate-record`)
 - after any Write or Edit to a file inside a project folder, through the PostToolUse hook in `.claude/settings.json` (`pm.py hook-refresh`)
 
 Files you add outside Claude Code (for example dropping a PDF into `references/`) appear the next time any of these happen, or when you run this command.

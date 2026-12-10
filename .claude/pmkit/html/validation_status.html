@@ -18,7 +18,7 @@
 (function(){
 const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DOC=D.doc||{label:'Scope',stage_labels:{PB:'Product Brief',EC:'Execute Commit'},groups:{Why:1,Who:1,What:1,How:1,When:1},command:'/project-scope'},CMD=DOC.command,LBLl=DOC.label.toLowerCase(),SL=DOC.stage_labels;
+const DOC=D.doc||{label:'Scope',stage_labels:{PB:'Product Brief',EC:'Execute Commit'},groups:{Why:1,Who:1,What:1,How:1,When:1},command:'/project-validate'},CMD=DOC.command,LBLl=DOC.label.toLowerCase(),SL=DOC.stage_labels;
 const KEY='pmscope:'+D.project,S=Object.assign({tab:'q',status:['unanswered','partial'],group:[],req:'req',q:'',theme:null},JSON.parse(localStorage.getItem(KEY)||'{}'));
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 const theme=()=>document.documentElement.setAttribute('data-theme',S.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));

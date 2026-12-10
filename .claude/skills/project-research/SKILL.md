@@ -6,7 +6,7 @@ argument-hint: <Project> [--all | --references | --market | --internet|--blog] [
 
 # /project-research: Research → Versioned Findings → New Context Version
 
-**Workflow:** `/project-init` → **`/project-research`** → `/project-scope` (→ `/project-evaluate` runs automatically)
+**Workflow:** `/project-init` → **`/project-research`** → `/project-validate` (→ `/project-evaluate` runs automatically)
 
 You orchestrate. **Don't read source documents or search the web yourself.** The sub-skills delegate that work to agents.
 
@@ -77,4 +77,4 @@ Show a compact packet. **Don't dump whole files.**
 If the PM answers questions or corrects facts: log each one as `--step pm-input --type decision --actor PM`, then run the **context-curator** again with `PM_INPUT:` the answers. That creates the next context version. Log it.
 
 ## Step 6: Hand-off
-"Research done: context is now v<N>. Run `/project-scope <Project>`." The brief has already been rebuilt automatically.
+"Research done: context is now v<N>. Run `/project-validate <Project>`." The brief has already been rebuilt automatically.

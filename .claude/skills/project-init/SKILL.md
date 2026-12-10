@@ -7,11 +7,11 @@ argument-hint: <Project> --scope|--idea|--outcome
 # /project-init: Set Up a Project Folder
 
 ## Project types
-| Flag | Type | Document written later by /project-scope | Template | Context template |
+| Flag | Type | Documents written later (validation by /project-validate, final by /project-scope) | Template | Context template |
 |---|---|---|---|---|
-| `--scope` | Product scope | `scopes/<Project>_scope.md` | `templates/product-scope-template.md` | `context-template.md` |
-| `--idea` | Idea brief | `scopes/<Project>_idea.md` | `templates/idea-template.md` | `context-template-idea.md` |
-| `--outcome` | Outcome proposal | `scopes/<Project>_outcome.md` | `templates/outcome-proposal-template.md` | `context-template-outcome.md` |
+| `--scope` | Product scope | `validation/<Project>_scope_validation.md` → final `scopes/<Project>_scope.md` | `templates/product-scope-template.md` | `context-template.md` |
+| `--idea` | Idea brief | `validation/<Project>_idea_validation.md` → final `scopes/<Project>_idea.md` | `templates/idea-template.md` | `context-template-idea.md` |
+| `--outcome` | Outcome proposal | `validation/<Project>_outcome_validation.md` → final `scopes/<Project>_outcome.md` | `templates/outcome-proposal-template.md` | `context-template-outcome.md` |
 
 The type is stored in `<Project>/project.json` and never changes after init. A project without `project.json` (created before types existed) is a **scope** project.
 
@@ -32,7 +32,7 @@ python3 .claude/pmkit/pm.py check <Project> --init
 3. **Template check:** `templates/<template>` for the chosen type must exist. If `templates/outcome-proposal-template.md` (or `idea-template.md`) is missing, **STOP** and tell the PM to supply it (the outcome template must be converted from the PDF in `templates/` to Markdown in the same style as `product-scope-template.md`). Create nothing.
 
 ## Step 2: Confirm ⏸ (project-guard A3)
-Show the confirmation block, including **Project type: <Scope | Idea Brief | Outcome Proposal>**. "This run will: record the type in project.json, create references/, value/, research/, scopes/, reports/, log/, `<Project>_context_v1.md`, lock files, the log, and the brief." Wait for **yes**.
+Show the confirmation block, including **Project type: <Scope | Idea Brief | Outcome Proposal>**. "This run will: record the type in project.json, create references/, value/, research/, validation/, scopes/, reports/, log/, `<Project>_context_v1.md`, lock files, the log, and the brief." Wait for **yes**.
 
 ## Step 3: Create the structure
 ```
@@ -43,7 +43,8 @@ Show the confirmation block, including **Project type: <Scope | Idea Brief | Out
 ├── references/  (+ sources.md, _research.lock.md)   ← PM drops reference files here
 ├── value/       (+ _value.lock.md)                   ← PM drops value docs (VCDs etc.) here
 ├── research/                    versioned research outputs
-├── scopes/                      exactly ONE file: <Project>_<scope|idea|outcome>.md (written by /project-scope)
+├── validation/                  exactly ONE file: <Project>_<scope|idea|outcome>_validation.md (written by /project-validate)
+├── scopes/                      exactly ONE file: <Project>_<scope|idea|outcome>.md, the final PM-voice document (written by /project-scope)
 ├── reports/                     interactive HTML reports
 └── log/                         events.jsonl + <Project>_log.html
 ```

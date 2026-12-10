@@ -47,7 +47,7 @@ _Version: v<N> · <YYYY-MM-DD> · Previous: v<N-1|none> · Added: <n> sources ·
 - **Internet:** 2 Trends & threat landscape · 3 Notable incidents & case studies · 4 Thought leadership & narratives · 5 Customer/community sentiment · 6 Content & blog angles (5–8, each cited) · 7 Emerging risks
 
 ## 11. Findings by document section (required)
-Map findings to the section IDs of the project's template (scope, idea or outcome). These are the IDs the context file and `/project-scope` use; get them from the `### <ID> ·` headings in the context file's §4 (`pm.py questions <Project> --json` lists them too). Never use IDs from another project type. Include only sections where you have evidence. The example below is for a **scope** project; idea and outcome projects use their own template's IDs and names.
+Map findings to the section IDs of the project's template (scope, idea or outcome). These are the IDs the context file and `/project-validate` use; get them from the `### <ID> ·` headings in the context file's §4 (`pm.py questions <Project> --json` lists them too). Never use IDs from another project type. Include only sections where you have evidence. The example below is for a **scope** project; idea and outcome projects use their own template's IDs and names.
 ```markdown
 ## 11. Findings by document section
 ### WHY-1 Customer Problem

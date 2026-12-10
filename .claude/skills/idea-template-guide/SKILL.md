@@ -1,6 +1,6 @@
 ---
 name: idea-template-guide
-description: Section-by-section guidance for writing an idea brief from the fixed template AKAM_Projects/templates/idea-template.md. Covers what good looks like, common mistakes, the pursue / park / kill recommendation, and the strict rule that content comes only from the matching context §4 block. Loaded by scope-writer for idea projects.
+description: Section-by-section guidance for writing an idea brief from the fixed template AKAM_Projects/templates/idea-template.md. Covers what good looks like, common mistakes, the pursue / park / kill recommendation, and the strict rule that content comes only from the matching context §4 block. Loaded by validation-writer for idea projects.
 user-invocable: false
 ---
 

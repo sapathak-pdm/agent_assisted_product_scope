@@ -1,6 +1,6 @@
 ---
 name: outcome-template-guide
-description: Section-by-section guidance for writing an outcome proposal from the fixed template AKAM_Projects/templates/outcome-proposal-template.md (converted from the Unified New Outcome Proposal Template PDF). Covers what good looks like, common mistakes, and the strict rule that content comes only from the matching context §4 block. Loaded by scope-writer for outcome projects.
+description: Section-by-section guidance for writing an outcome proposal from the fixed template AKAM_Projects/templates/outcome-proposal-template.md (converted from the Unified New Outcome Proposal Template PDF). Covers what good looks like, common mistakes, and the strict rule that content comes only from the matching context §4 block. Loaded by validation-writer for outcome projects.
 user-invocable: false
 ---
 
