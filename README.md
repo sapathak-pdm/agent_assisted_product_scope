@@ -411,9 +411,11 @@ Reports required-for-stage and overall completion, completion by group, the top 
 2. `pm.py final-check` enforces rewrite-only: the headings match, no *Needs PM input* or *Drafting notes*, no Strong/Moderate/Weak labels, and no new number, source or citation. It retries up to twice, then stops.
 3. `final-record` saves `log/final_versions/<Project>_<stem>_v<N>.md`, seals it and builds `reports/<Project>_<stem>.html`, a clean page with a TOC and Export (Word, HTML, PDF; Open items and References optional).
 4. If you hand-edited `scopes/<Project>_<stem>.md`, it asks before overwriting and snapshots your version first. If the validation document changes afterwards, the final page shows it as stale.
+5. **Naming:** the validated document is the *Idea Brief* (or *Scope*, *Outcome Proposal*). The final document is titled just **Idea** (or **Scope**, **Outcome**), so the two files never share a name.
+6. **The final page is editable.** Click **✎ Edit** on any section and **Save**. Each save rewrites `scopes/<Project>_<stem>.md` and creates the next version in `log/final_versions/`, just like a save in the validation editor. Your edits keep the validation and context versions the document was written from, and are not fact-checked.
 
 ![Final page: table of contents, header table, linked citations and the Export menu](docs/images/final-page.png)
-*The final page (shown for an idea brief). The left rail lists the template sections, citations link to the References section, and **Export** produces Word, HTML or PDF.*
+*The final page (shown for an idea; the title says "Idea", not "Idea Brief", which is the validated document). Each section has **✎ Edit**, and **Save** creates the next final version. Citations link to the References section, and **Export** produces Word, HTML or PDF.*
 
 **Old projects:** run `python3 .claude/pmkit/pm.py migrate <Project>` once to move the document into `validation/` and rename version files.
 
@@ -435,7 +437,7 @@ Rebuilds and summarizes the landing page, `<Project>/reports/<Project>_brief.htm
 
 ## 9. The validation editor and final page (browser)
 
-There are two pages, one for each stage. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document; you use it during `/pm-validate` (Steps 5 and 6). `reports/<Project>_<stem>.html` is the **final page**, produced last by `/pm-scope` (Step 8): a clean, read-only view of the PM-voice document from `/pm-scope`, with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
+There are two pages, one for each stage. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document; you use it during `/pm-validate` (Steps 5 and 6). `reports/<Project>_<stem>.html` is the **final page**, produced last by `/pm-scope` (Step 8): a clean, editable view of the PM-voice document from `/pm-scope` (✎ Edit a section, then Save: it creates the next final version), with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
 
 ![Scope editor: section list with completion badges, the next-step bar, and open-question answer boxes](docs/images/scope-editor.png)
 *The validation editor. The left rail shows completion per section, the bar at the top shows queued changes, and each section has **✎ Edit** and answer boxes for its open questions.*
@@ -466,7 +468,7 @@ That folds your input into a new context version and rewrites the validation doc
 ```bash
 python3 .claude/pmkit/pm.py serve <Project>
 ```
-This opens a local editor at `http://127.0.0.1:8765/`, reachable only from your machine. It has the same features. Stop it with Ctrl+C.
+This opens a local editor at `http://127.0.0.1:8765/`, reachable only from your machine. It has the same features, and the final page is at `/final`. Stop it with Ctrl+C.
 
 > *PM tip:* **don't type "TBD" into an answer box.** A placeholder isn't an answer, and the next `/pm-validate` treats it as still open. Leave the box empty, or write down the actual decision, even if that decision is "not applicable at this stage, because …".
 
@@ -555,7 +557,8 @@ The skills call it for you. These are the commands you may want yourself:
 | `set-type <P> scope\|idea\|outcome` | Record the type in `project.json` (`/pm-init` does this for you; it can't change later) |
 | `questions [<P>] [--type T] [--json]` | The question index parsed from the template (stable IDs such as `WHY-1.1`, `IDEA-1.1`) |
 | `pm-queue <P>` | Answers saved in the editor that are waiting for the next `/pm-validate` |
-| `serve <P> [--port 8765]` | The optional local validation editor server |
+| `serve <P> [--port 8765]` | The optional local editor server: validation editor at `/`, editable final page at `/final` |
+| `final-edit-record <P>` | Save the current `scopes/<P>_<stem>.md` (edited by hand) as the next final version; sources unchanged, no fact check |
 | `build <P> log\|brief\|scope\|validation-doc\|evaluate\|value\|all` | Rebuild reports from the files |
 
 ### How changes are tracked and evaluated across agents
@@ -667,7 +670,7 @@ This repository is meant to be shared. **The framework is safe to share inside y
 |---|---|
 | `/project-*` commands don't appear | Claude Code wasn't started from the repository root. `cd AKAM_Projects && claude` |
 | "No folder named exactly …" | The name doesn't match exactly (case, spaces, a trailing comma). Use the folder name exactly as `ls` shows it |
-| Scope page is read-only | You're not in Chrome or Edge. Switch browsers, or run `pm.py serve <P>` |
+| Scope or final page is read-only | You're not in Chrome or Edge. Switch browsers, or run `pm.py serve <P>` (final page at `/final`) |
 | Save says "choose the project folder named …" | You picked `AKAM_Projects` or a subfolder. Pick the project folder itself |
 | `/pm-scope` stops with "hand-edited" | You edited `scopes/<Project>_<stem>.md` after the last run. It asks before overwriting and snapshots your version first |
 | Save says the scope changed since the page loaded | `/pm-validate` (or another save) ran. Click **↻ Reload from folder**; your edits are kept |

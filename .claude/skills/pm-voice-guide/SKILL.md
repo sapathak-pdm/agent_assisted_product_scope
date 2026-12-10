@@ -37,7 +37,7 @@ The validation document proves what is known. The final document says it. It is 
 
 ## Header table and title
 - Keep the header table. Keep every value that is filled in (remove its `[PM]` tag). Drop rows that are blank or placeholders.
-- Title: if the validation document's title is the project folder name, keep it. Otherwise use the idea or product name.
+- Title: `# <name> - <Final label>`, where `<name>` is the project folder name (or the idea or product name, if the validation title uses one) and `<Final label>` is **Scope**, **Idea** or **Outcome** per the project type. Do not reuse the validation document's type words ("Idea Brief", "Product Scope Document", "Outcome Proposal"): that name belongs to the validated document, and two files with the same title cause confusion. The title is the only heading that may differ from the template.
 
 ## Citations and References
 - Keep inline `[S#]`, `[M#]`, `[W#]`, `[V#]` tags as plain tags at the end of the sentence they support, at most two per claim. The document page turns them into links.

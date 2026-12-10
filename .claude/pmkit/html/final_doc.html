@@ -64,43 +64,143 @@ section.notes::before{content:"Drafting notes · excluded from Word export unles
 <div class="small muted" style="margin-top:6px">Open the .doc in Word, then File › Save As › .docx.</div></div></div>
 <button id="theme">◐</button></div>
 <div id="banner"></div></header>
+<div class="savebar" id="savebar"><span id="savecount" class="muted"></span><button id="discard">Discard all</button><button class="primary" id="save">Save</button></div><div class="toast" id="toast"></div>
 <div class="layout"><nav class="toc" id="toc"></nav><main><article class="paper" id="doc"></article></main></div>
 <script id="data" type="application/json">__DATA_JSON__</script>
 <script>/*__SCOPE_ENGINE__*/</script>
 <script>
 (function(){
 const E=window.PMScope,$=id=>document.getElementById(id);
-const ST=JSON.parse($('data').textContent),P=ST.project,DOC=E.configure(ST.doc),LBL=DOC.label;
+let ST=JSON.parse($('data').textContent);const P=ST.project,DOC=E.configure(ST.doc),LBL=ST.doc.final_label||DOC.label;
+const MODE=ST.live?'server':'folder',TOKEN=ST.live&&ST.live.token,CANFS=typeof window.showDirectoryPicker==='function';
+const EDIT=MODE==='server'||CANFS;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PK='pmfinaldoc:'+P;let PREF=JSON.parse(localStorage.getItem(PK)||'{}');
+const PK='pmfinaldoc:'+P,DK='pmfinaldraft:'+P;let PREF=JSON.parse(localStorage.getItem(PK)||'{}');
+let D={edits:{},orig:{}};try{D=Object.assign(D,JSON.parse(localStorage.getItem(DK)||'{}'))}catch(e){}
+const saveD=()=>localStorage.setItem(DK,JSON.stringify(D));
 const theme=()=>document.documentElement.setAttribute('data-theme',PREF.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 $('theme').onclick=()=>{PREF.theme=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';localStorage.setItem(PK,JSON.stringify(PREF));theme()};theme();
-const rel=p=>p.startsWith('reports/')?p.slice(8):'../'+p;
-const V=ST.status.validation,F=ST.status.final;
-$('meta').textContent=`${LBL} · final v${F.version||'–'} · from validation v${F.validation_version_used||V.version||'–'} · context ${F.context_version_used||V.context_version||'–'} · generated ${String(ST.generated).replace('T',' ')}`;
-let b='';
-if(F.stale)b+=`<div class="stale">⚠️ The validation document or context moved on after this was written (validation v${V.version}, context ${V.context_version}). Run <code>/pm-scope ${esc(P)}</code> to rewrite it.</div>`;
-if(F.hand_edited)b+=`<div class="stale">✎ This file has edits that are not in its last saved version. <code>/pm-scope</code> will ask before it overwrites them.</div>`;
-b+=`<div class="small muted" style="margin-top:6px">Source of the facts: <a href="${esc(rel(ST.links.validation))}">validation document</a> · <a href="${esc(rel(ST.links.status))}">open questions</a> · <a href="${esc(rel(ST.links.evaluation))}">evaluation</a> · <a href="${esc(rel(ST.links.brief))}">brief</a></div>`;
-$('banner').innerHTML=b;
-const VIEW=E.blocks(ST.md,null);
+const toast=(m,ms)=>{const t=$('toast');t.innerHTML=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',ms||5000)};
+const rel=p=>MODE==='server'?(p===ST.links.validation?'/':'/'+p):(p.startsWith('reports/')?p.slice(8):'../'+p);
+const norm=t=>String(t||'').replace(/\r/g,'').replace(/^\s*\n/,'').trimEnd();
 const isRefs=b=>/^references$/i.test(b.name||''),isOpen=b=>/^open items$/i.test(b.name||'');
-let h=`<h1>${esc(VIEW.title||P)}</h1>`,t='';
-VIEW.blocks.forEach((b,i)=>{const id='b'+i;
- if(b.kind==='group'){h+=`<h1 class="grp" id="${id}">${esc(b.name)}</h1>`;t+=`<div class="g">${esc(b.name)}</div>`;return}
- if(b.kind==='header'){h+=`<section id="${id}">${b.html}</section>`;return}
- h+=`<section id="${id}"${isOpen(b)?' class="openitems"':''}>${b.name?`<h2>${esc(b.name)}</h2>`:''}${b.html}</section>`;
- if(b.name)t+=`<a href="#${id}"><span>${esc(b.name)}</span></a>`});
-$('doc').innerHTML=h;$('toc').innerHTML=t;
+let VIEW=E.blocks(ST.md,null);const preview=new Set();
+const blockBy=k=>VIEW.blocks.find(b=>b.key===k);
+const isChanged=k=>{const b=blockBy(k);return !!b&&k in D.edits&&norm(D.edits[k])!==norm(k in D.orig?D.orig[k]:b.edit)};
+const edBtn=b=>EDIT&&b.kind!=='group'?`<button class="edbtn" data-act="edit" data-key="${esc(b.key)}">✎ Edit</button>`:'';
+function banner(){const V=ST.status.validation,F=ST.status.final;let b='';
+ if(F.stale)b+=`<div class="stale">⚠️ The validation document or context moved on after this was written (validation v${V.version}, context ${V.context_version}). Run <code>/pm-scope ${esc(P)}</code> to rewrite it.</div>`;
+ if(F.hand_edited)b+=`<div class="stale">✎ This file has edits that are not in its last saved version. <code>/pm-scope</code> will ask before it overwrites them.</div>`;
+ if(!EDIT)b+=`<div class="stale">Editing needs Chrome or Edge (it saves into the project folder), or run <code>python3 .claude/pmkit/pm.py serve ${esc(P)}</code> and open the <b>/final</b> page.</div>`;
+ else b+=`<div class="banner ${MODE==='server'?'live':'next'}">${MODE==='server'?'● <b>Live editor</b> (pm.py serve).':'✎ <b>Editable.</b>'} Click <b>✎ Edit</b> on any section, then <b>Save</b>: it writes <code>scopes/${esc(P)}_${esc(DOC.stem)}.md</code> and saves the next final version. Your edits do not change the validation document.</div>`;
+ b+=`<div class="small muted" style="margin-top:6px">Source of the facts: <a href="${esc(rel(ST.links.validation))}">validation document</a> · <a href="${esc(rel(ST.links.status))}">open questions</a> · <a href="${esc(rel(ST.links.evaluation))}">evaluation</a> · <a href="${esc(rel(ST.links.brief))}">brief</a></div>`;
+ $('banner').innerHTML=b}
+function render(){const F=ST.status.final,V=ST.status.validation;VIEW=E.blocks(ST.md,null);
+ $('meta').textContent=`${LBL} · final v${F.version||'–'} · from validation v${F.validation_version_used||V.version||'–'} · context ${F.context_version_used||V.context_version||'–'} · generated ${String(ST.generated).replace('T',' ')}`;
+ banner();
+ let h=`<h1>${esc(VIEW.title||P)}</h1>`,t='';
+ VIEW.blocks.forEach((b,i)=>{const id='b'+i,ed=b.key in D.edits;
+  if(b.kind==='group'){h+=`<h1 class="grp" id="${id}">${esc(b.name)}</h1>`;t+=`<div class="g">${esc(b.name)}</div>`;return}
+  const body=ed?`<div class="editor" data-key="${esc(b.key)}"><div class="et"><b>Editing: ${esc(b.name||'Document header')}</b><button data-act="preview" data-key="${esc(b.key)}">${preview.has(b.key)?'Hide preview':'Preview'}</button><button data-act="cancel" data-key="${esc(b.key)}">Cancel</button></div><textarea class="md" data-key="${esc(b.key)}" spellcheck="true">${esc(D.edits[b.key])}</textarea>${preview.has(b.key)?`<div class="pv">${E.mdToHtml(String(D.edits[b.key]).split('\n'))}</div>`:''}<div class="hint">Markdown. Keep citations as [S#] and keep the References entries in step.</div></div>`:b.html;
+  if(b.kind==='header'){h+=`<section id="${id}"><div class="edrow">${edBtn(b)}</div>${body}</section>`;return}
+  h+=`<section id="${id}"${isOpen(b)?' class="openitems"':''}>${b.name?`<h2>${esc(b.name)} ${edBtn(b)}</h2>`:`<div class="edrow">${edBtn(b)}</div>`}${body}</section>`;
+  if(b.name)t+=`<a class="${ed?'ed':''}" href="#${id}"><span>${esc(b.name)}</span></a>`});
+ $('doc').innerHTML=h;$('toc').innerHTML=t;
+ document.querySelectorAll('textarea.md').forEach(ta=>{const fit=()=>{ta.style.height='auto';ta.style.height=Math.max(180,ta.scrollHeight+4)+'px'};fit();ta.oninput=()=>{D.edits[ta.dataset.key]=ta.value;saveD();fit();bar()}});
+ bar()}
+$('doc').addEventListener('click',e=>{const btn=e.target.closest('button[data-act]');if(!btn)return;const k=btn.dataset.key,b=blockBy(k);if(!b)return;
+ if(btn.dataset.act==='edit'){D.edits[k]=b.edit;D.orig[k]=b.edit;saveD();render();const ta=document.querySelector(`textarea.md[data-key="${CSS.escape(k)}"]`);if(ta){ta.focus();ta.scrollIntoView({block:'center'})}}
+ else if(btn.dataset.act==='cancel'){if(isChanged(k)&&!confirm('Discard your edits to this section?'))return;delete D.edits[k];delete D.orig[k];preview.delete(k);saveD();render()}
+ else if(btn.dataset.act==='preview'){preview.has(k)?preview.delete(k):preview.add(k);render()}});
+function bar(){Object.keys(D.edits).forEach(k=>{if(!blockBy(k)){delete D.edits[k];delete D.orig[k]}});saveD();
+ const ne=Object.keys(D.edits).filter(isChanged).length,no=Object.keys(D.edits).length;
+ $('savebar').classList.toggle('show',EDIT&&no>0);$('save').disabled=!ne;
+ $('savecount').textContent=ne?`${ne} section edit${ne>1?'s':''} ready · Save creates final v${(ST.status.final.version||0)+1}`:'No changes yet. Edit the text, then Save.'}
+$('discard').onclick=()=>{if(confirm('Discard all unsaved edits?')){D={edits:{},orig:{}};preview.clear();saveD();render()}};
+
+// ---------------------------------------------------------------- Save
+function conflictError(msg){const e=new Error(msg);e.conflict=true;return e}
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+$('save').onclick=async()=>{
+ const edits={};Object.keys(D.edits).forEach(k=>{if(isChanged(k))edits[k]=D.edits[k]});
+ if(!Object.keys(edits).length)return toast('Nothing changed yet.');
+ const btn=$('save');btn.disabled=true;btn.textContent='Saving…';
+ try{const md=E.applyFinalEdits(ST.md,edits);
+  const r=MODE==='server'?await serverSave(md):await folderSave(md);
+  D={edits:{},orig:{}};preview.clear();saveD();ST=r.state;render();
+  toast(r.nochange?'No change from the last saved version.':`Saved <b>final v${ST.status.final.version}</b> in <code>scopes/${esc(P)}_${esc(DOC.stem)}.md</code>.${r.warn&&r.warn.length?`<br><br>⚠️ Saved, but some reports weren't refreshed: ${r.warn.map(esc).join('; ')}. Run <code>pm.py build ${esc(P)} all</code>.`:''}`,r.warn&&r.warn.length?20000:10000)}
+ catch(e){
+  if(e.name==='AbortError')toast('Save cancelled. Your edits are kept.');
+  else if(e.conflict)toast(esc(e.message)+' Your edits are kept. Reload the page, then apply them again.',15000);
+  else toast('Save failed: '+esc(e.message)+'. Your edits are kept.',10000)}
+ finally{btn.textContent='Save';bar()}};
+async function serverSave(md){
+ let r;try{r=await fetch('/api/save-final',{method:'POST',headers:{'Content-Type':'application/json','X-PM-Token':TOKEN},body:JSON.stringify({base_hash:ST.hash,final_md:md})})}
+ catch(e){throw new Error(`the editor server is not reachable. Restart it with pm.py serve ${P}`)}
+ const j=await r.json().catch(()=>({}));
+ if(r.status===409)throw conflictError(j.error||'The final document changed since this page loaded.');
+ if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+ return {state:j.state,nochange:j.result&&j.result.recorded===false}}
+
+// ---------------------------------------------------------------- folder mode (File System Access API)
+const lf=t=>t.replace(/\r\n?/g,'\n');
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('pmscope',1);r.onupgradeneeded=()=>r.result.createObjectStore('dirs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('dirs').objectStore('dirs').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('dirs','readwrite');tx.objectStore('dirs').put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error)})}
+async function subdir(dir,parts,create){for(const p of parts)dir=await dir.getDirectoryHandle(p,{create});return dir}
+async function fileH(dir,path,create){const parts=path.split('/'),name=parts.pop();return (await subdir(dir,parts,create)).getFileHandle(name,{create})}
+async function readText(dir,path,optional){try{return lf(await (await (await fileH(dir,path,false)).getFile()).text())}catch(e){if(optional&&e.name==='NotFoundError')return '';throw e}}
+async function writeText(dir,path,text){const w=await (await fileH(dir,path,true)).createWritable();await w.write(text);await w.close()}
+async function appendText(dir,path,text){if(!text)return;const fh=await fileH(dir,path,true),f=await fh.getFile(),old=f.size?await f.text():'';
+ const w=await fh.createWritable({keepExistingData:true});await w.write({type:'write',position:f.size,data:(old&&!old.endsWith('\n')?'\n':'')+text});await w.close()}
+const FINAL=`scopes/${P}_${DOC.stem}.md`;
+async function checkDir(h){
+ if(h.name!==P)throw new Error(`choose the project folder named "${P}" (the one that contains scopes/ and log/). You chose "${h.name}"`);
+ try{await fileH(h,FINAL,false)}catch(e){throw new Error(`"${h.name}" has no ${FINAL}. Choose the project folder`)}}
+async function getDir(){
+ let h=null;try{h=await idbGet(P)}catch(e){}
+ if(h){try{let p=await h.queryPermission({mode:'readwrite'});if(p!=='granted')p=await h.requestPermission({mode:'readwrite'});if(p==='granted'){await checkDir(h);return h}}catch(e){/* stale or moved folder: ask again */}}
+ toast(`Choose the project folder <b>${esc(P)}</b> (inside AKAM_Projects) and allow editing.`,8000);
+ h=await window.showDirectoryPicker({id:'pmscope',mode:'readwrite'});
+ await checkDir(h);try{await idbSet(P,h)}catch(e){}return h}
+async function latestFinal(dir){let n=0,file=null;const rx=new RegExp('^'+P.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'_'+DOC.stem+'_v(\\d+)\\.md$');
+ try{const d=await subdir(dir,['log','final_versions'],false);for await(const [name] of d.entries()){const m=rx.exec(name);if(m&&+m[1]>n){n=+m[1];file=name}}}catch(e){if(e.name!=='NotFoundError')throw e}
+ return {n,text:file?await readText(dir,'log/final_versions/'+file):null}}
+async function patchReport(dir,path,fn,warn){
+ try{const html=await readText(dir,path);const d=E.readData(html);if(!d)throw new Error('no data block');await writeText(dir,path,E.writeData(html,fn(d)||d))}
+ catch(e){warn.push(`${path} (${e.name==='NotFoundError'?'not found':e.message})`)}}
+async function folderSave(md){
+ const dir=await getDir(),cur=await readText(dir,FINAL);
+ if(await sha(cur)!==ST.hash)throw conflictError('The final document changed since this page loaded (for example, /pm-scope ran).');
+ const lastv=await latestFinal(dir);
+ if(lastv.text===md)return {state:ST,nochange:true,warn:[]};
+ const version=lastv.n+1,runs=E.parseJsonl(await readText(dir,'log/final_runs.jsonl',true)),prev=runs.length?runs[runs.length-1]:null,F=ST.status.final,V=ST.status.validation;
+ const d=new Date(),pad=n=>String(n).padStart(2,'0'),run=`R-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-final-edit`,ts=E.nowIso(d);
+ const vfile=`log/final_versions/${P}_${DOC.stem}_v${version}.md`,h=await sha(md);
+ const rec={ts,run,source:'editor',final_version:version,validation_version:prev?prev.validation_version:(F.validation_version_used||V.version),context_version:prev?prev.context_version:(F.context_version_used||V.context_version),final_sha:h,warnings:[]};
+ const ev={ts,run,skill:'pm-scope',step:'final-edit',type:'version',status:'ok',actor:'pm',summary:`PM edited the final document: saved as final v${version}`,details:['Source: editor',`Still based on validation v${rec.validation_version}, context ${rec.context_version}`],files:[FINAL]};
+ // order: snapshot first, then the live file, then the logs, so a failure never leaves an unversioned document
+ await writeText(dir,vfile,md);await writeText(dir,FINAL,md);
+ await appendText(dir,'log/final_runs.jsonl',JSON.stringify(rec)+'\n');
+ await appendText(dir,'log/events.jsonl',JSON.stringify(ev)+'\n');
+ await appendText(dir,'log/versions.sha256.jsonl',JSON.stringify({ts,file:vfile,kind:'final-ver',version,sha256:await sha(md)})+'\n');
+ const warn=[],events=E.parseJsonl(await readText(dir,'log/events.jsonl',true)),gen=E.nowIso();
+ const state=Object.assign({},ST,{generated:gen,md,hash:h,status:Object.assign({},ST.status,{final:Object.assign({},F,{exists:true,version,hand_edited:false})})});
+ await patchReport(dir,`log/${P}_log.html`,x=>Object.assign(x,{generated:gen,events}),warn);
+ await patchReport(dir,`reports/${P}_brief.html`,x=>{x.generated=gen;x.final=Object.assign(x.final||{},{exists:true,version,hand_edited:false});x.log=Object.assign(x.log||{},{count:events.length,recent:events.slice(-12).reverse()});return x},warn);
+ await patchReport(dir,`reports/${P}_${DOC.stem}.html`,()=>state,warn);
+ return {state,warn}}
+
 $('expbtn').onclick=e=>{e.stopPropagation();$('expmenu').classList.toggle('open')};document.addEventListener('click',e=>{if(!$('expmenu').contains(e.target))$('expmenu').classList.remove('open')});
 function exportBody(){const o=$('x-open').checked,r=$('x-refs').checked;let x=`<h1>${esc(VIEW.title||P)}</h1>`;
  VIEW.blocks.forEach(b=>{if(b.kind==='group'){x+=`<h1>${esc(b.name)}</h1>`;return}if(isOpen(b)&&!o)return;if(isRefs(b)&&!r)return;
   x+=(b.kind!=='header'&&b.name?`<h2>${esc(b.name)}</h2>`:'')+(b.html||'')});return x}
 const XCSS='a.cite{color:inherit;text-decoration:none}body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:18pt;color:#1f3864;margin:18pt 0 6pt}h2{font-size:14pt;color:#2f5496;margin:14pt 0 4pt}table{border-collapse:collapse;width:100%}th,td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;font-size:10pt}th{background:#e7ecf5}.cite{color:#555;font-size:9pt}blockquote{border-left:3px solid #bbb;margin:6pt 0;padding-left:8pt;color:#555}code{font-family:Consolas,monospace}';
 function dl(name,type,content){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-const fname=ext=>`${P}_${DOC.stem}${F.version?'_v'+F.version:''}.${ext}`;
+const fname=ext=>`${P}_${DOC.stem}${ST.status.final.version?'_v'+ST.status.final.version:''}.${ext}`;
 $('x-doc').onclick=()=>dl(fname('doc'),'application/msword',`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View></w:WordDocument></xml><![endif]--><style>${XCSS}</style></head><body>${exportBody()}</body></html>`);
 $('x-html').onclick=()=>dl(fname('html'),'text/html',`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(VIEW.title||P)}</title><style>${XCSS}body{max-width:900px;margin:30px auto}</style></head><body>${exportBody()}</body></html>`);
 $('x-print').onclick=()=>{$('expmenu').classList.remove('open');window.print()};
+render();
 })();
 </script></body></html>

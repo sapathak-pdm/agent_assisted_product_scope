@@ -8,6 +8,7 @@ argument-hint: <Project> [--note "<text>"]
 
 **Pipeline:** `/pm-research` → `/pm-validate` → **`/pm-scope`**. `/pm-validate` proves what the evidence supports. This step writes the document you would sign and share. It rewrites; it never adds facts.
 
+**Naming:** the validated document is the *Idea Brief* / *Scope* / *Outcome Proposal* (`label`). The final document is titled just **Idea** / **Scope** / **Outcome** (`final_label`), so the two never share a name.
 **Project type:** `python3 .claude/pmkit/pm.py type <Project>` returns `type`, `label`, `stem`, `template`, `validation_document` and `final_document`. `<stem>` is `scope`, `idea` or `outcome`.
 **Inputs:** the validated document `validation/<Project>_<stem>_validation.md` (the **only** source of facts) and the type's fixed template (headings only).
 **Outputs:**
@@ -52,5 +53,6 @@ Show: the path, the number of Open items and what they are (one line each), anyt
 
 ## Step 6: Wrap up
 - Tell the PM which files to open: `reports/<Project>_<stem>.html` (the final document, exportable to Word) and `scopes/<Project>_<stem>.md`.
-- New facts or answers go through `/pm-validate <Project>` (or the editor on the validation page), then `/pm-scope` again. Editing `scopes/<Project>_<stem>.md` by hand is fine; the next run asks before overwriting, and keeps your version.
+- New facts or answers go through `/pm-validate <Project>` (or the editor on the validation page), then `/pm-scope` again.
+- The PM can edit the final document directly: open `reports/<Project>_<stem>.html` in Chrome/Edge (or `pm.py serve <Project>`, then `/final`), click **✎ Edit** on a section and **Save**. Each save writes `scopes/<Project>_<stem>.md` and the next version in `log/final_versions/` (`pm.py final-edit-record <Project>` does the same for a file edited by hand). Such edits keep the validation and context versions they were written from. The next `/pm-scope` run asks before overwriting and keeps the edited version.
 - The final document has no completion score. The score belongs to the validation step.

@@ -22,7 +22,7 @@ VALIDATION, TEMPLATE and, when `FIX` is given, the existing OUTPUT. **Never** re
 ## Procedure
 0. **Project guard, Part B.** `OUTPUT` must be `PROJECT/scopes/<Project>_<stem>.md` and match TYPE. You write only that file.
 1. Read VALIDATION in full. Note: the header table, every section, the References list, which questions the PM ignored or waived, and what the document says is open.
-2. Write OUTPUT following the guide: same headings in the same order and level (the first line is the title), the PM's voice, evidence labels and gap commentary removed, weak claims worded as beliefs or moved to Risks and Open items, inline `[S#]` tags kept as plain tags, `## Open items` (only if something material is open), then `## References` with the entries for the tags you still cite.
+2. Write OUTPUT following the guide: same headings in the same order and level (the first line is the title: `# <name> - Scope|Idea|Outcome`, never "Idea Brief", "Product Scope Document" or "Outcome Proposal", which name the validated document), the PM's voice, evidence labels and gap commentary removed, weak claims worded as beliefs or moved to Risks and Open items, inline `[S#]` tags kept as plain tags, `## Open items` (only if something material is open), then `## References` with the entries for the tags you still cite.
 3. Self-check with the guide's four questions. Count the numbers and tags you used against VALIDATION. Remove anything you cannot trace.
 4. Do not write a Drafting notes section, a status file or anything else.
 

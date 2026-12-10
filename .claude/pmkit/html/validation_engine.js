@@ -374,6 +374,24 @@
      Removes the standard forms: "— <em>Weak</em>", "— Weak-Moderate", "(Weak)", "(Weak-Moderate)", and the rating word at the start of a bracket
      ("(Strong, observed …)" becomes "(observed …)"). Free-text qualifiers such as "(Moderate for the cost)" or "(Strong; region count Moderate)"
      are left as written, because removing them would change the sentence. */
+  /* Final document (PM voice): replace the body of edited sections. edits = { blockKey: newMarkdown }.
+     Headings, group headings and untouched sections are kept byte for byte. Returns the new markdown. */
+  function applyFinalEdits(md, edits) {
+    const { lines, segs } = split(md, null), segBy = Object.fromEntries(segs.map(x => [x.key, x]));
+    Object.keys(edits).forEach(k => { const g = segBy[k]; if (!g || g.kind === 'group' || g.kind === 'title' || g.kind === 'pre') throw new Error(`Unknown section: ${k}`); });
+    const out = [];
+    segs.forEach(sg => {
+      const sl = lines.slice(sg.start, sg.end);
+      if (!(sg.key in edits)) { out.push(...sl); return; }
+      const t = trimBlank(String(edits[sg.key] == null ? '' : edits[sg.key]).replace(/\r/g, '').split('\n'));
+      const head = sg.heading ? [sl[0]] : [], rest = sl.slice(head.length); let lead = 0; while (lead < rest.length && !rest[lead].trim()) lead++;
+      out.push(...head, ...rest.slice(0, lead), ...t, '');
+    });
+    let text = out.join('\n').replace(/\n{3,}/g, '\n\n');
+    if (!text.endsWith('\n')) text += '\n';
+    return text;
+  }
+
   function stripRatings(html) {
     const R = '(?:Strong|Moderate|Weak)', RR = R + '(?:\\s*[-\\u2013/]\\s*' + R + ')?';   // "Weak" or "Weak-Moderate"
     return String(html)
@@ -406,6 +424,6 @@
   }
 
   const API = { GROUPS, CFG, configure, SCORE, IGNORED, stripRatings, MARKER_RE, MAX_ANSWER, esc, nowIso, runId, scoreRun, split, editText, mdToHtml, inline, blocks,
-    applyChanges, buildSave, evaluationRuns, docState, parseJsonl, readData, writeData };
+    applyChanges, applyFinalEdits, buildSave, evaluationRuns, docState, parseJsonl, readData, writeData };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.PMScope = API;
 })(typeof window !== 'undefined' ? window : this);

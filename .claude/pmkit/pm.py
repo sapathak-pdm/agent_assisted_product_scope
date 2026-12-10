@@ -35,6 +35,7 @@ Final document (PM voice, /pm-scope)
   final-check <Project>                 guard on scopes/<P>_<stem>.md against the validated document: headings, leftover evidence
                                         labels, new numbers, new or unlinked sources (exit 1 on errors)
   final-snapshot <Project>              save the current final document as a version (before overwriting a hand edit)
+  final-edit-record <Project>           save the PM's edits to the final document as the next final version (no fact check; sources unchanged)
   final-record <Project> --run <RUN>    final-check, then version, seal, log/final_runs.jsonl, rebuild the final page and brief
 Logging & reports
   new-run <tag>
@@ -60,17 +61,17 @@ SCOPE_HEADER_FIELDS = ["Target Release Date", "Aha Epic(s) Link", "Document Stat
 # project (the original workspace behaviour). The "document" is the one file in scopes/: <P>_<stem>.md.
 # groups=None means the groups are the template's own "# <Group>" headings (every "# " line after the title).
 DOC_TYPES = {
-    "scope": {"label": "Scope", "title": "Product Scope Document", "stem": "scope",
+    "scope": {"label": "Scope", "title": "Product Scope Document", "final_label": "Scope", "stem": "scope",
               "template": "product-scope-template.md", "context_template": "context-template.md",
               "guide": "scope-template-guide", "stage_default": "Product Brief",
               "stage_labels": {"PB": "Product Brief", "EC": "Execute Commit"},
               "groups": {"Why": "WHY", "Who": "WHO", "What": "WHAT", "How": "HOW", "When": "WHEN"},
               "header_fields": SCOPE_HEADER_FIELDS},
-    "idea": {"label": "Idea Brief", "title": "Idea Brief", "stem": "idea",
+    "idea": {"label": "Idea Brief", "title": "Idea Brief", "final_label": "Idea", "stem": "idea",
              "template": "idea-template.md", "context_template": "context-template-idea.md",
              "guide": "idea-template-guide", "stage_default": "Idea",
              "stage_labels": {"PB": "Idea brief", "EC": "Idea brief"}, "groups": None, "header_fields": None},
-    "outcome": {"label": "Outcome Proposal", "title": "Outcome Proposal", "stem": "outcome",
+    "outcome": {"label": "Outcome Proposal", "title": "Outcome Proposal", "final_label": "Outcome", "stem": "outcome",
                 "template": "outcome-proposal-template.md", "context_template": "context-template-outcome.md",
                 "guide": "outcome-template-guide", "stage_default": "Proposal",
                 "stage_labels": {"PB": "Proposal", "EC": "Later stage"}, "groups": None, "header_fields": None},
@@ -156,7 +157,7 @@ def doc_cfg(project):
     """Per-type config sent to the HTML pages and validation_engine.js (the pages hold no type-specific text)."""
     t = project_type(project)
     c = DOC_TYPES[t]
-    return {"type": t, "label": c["label"], "title": c["title"], "stem": c["stem"], "stage_labels": c["stage_labels"],
+    return {"type": t, "label": c["label"], "title": c["title"], "final_label": c["final_label"], "stem": c["stem"], "stage_labels": c["stage_labels"],
             "stage_default": c["stage_default"], "groups": groups_for(t), "command": "/pm-validate"}
 
 
@@ -927,7 +928,7 @@ def serve(project, port=8765, open_browser=True):
         die(f"No validation/{project}_{doc_type(project)['stem']}_validation.md yet. Run /pm-validate {project} first.")
     stem = doc_type(project)["stem"]
     token, lock, cfg = secrets.token_urlsafe(24), threading.Lock(), {}
-    readonly = {f"/reports/{project}_{stem}_status.html": d / "reports" / f"{project}_{stem}_status.html",
+    readonly = {f"/reports/{project}_{stem}_validation_status.html": d / "reports" / f"{project}_{stem}_validation_status.html",
                 f"/reports/{project}_evaluation.html": d / "reports" / f"{project}_evaluation.html",
                 f"/reports/{project}_brief.html": d / "reports" / f"{project}_brief.html"}
 
@@ -958,6 +959,11 @@ def serve(project, port=8765, open_browser=True):
             if path in ("/", "/index.html"):
                 st = validation_doc_state(project, live={"token": token})
                 return self._send(200, render_str("validation_doc.html", f"{project} · {doc_type(project)['title']}", st), "text/html")
+            if path == "/final" and final_path(project).exists():
+                return self._send(200, render_str("final_doc.html", f"{project} · {doc_type(project)['final_label']}",
+                                                  final_doc_state(project, live={"token": token})), "text/html")
+            if path == "/api/final-state" and final_path(project).exists():
+                return self._json(200, final_doc_state(project, live={"token": token}))
             if path == "/api/state":
                 return self._json(200, validation_doc_state(project, live={"token": token}))
             if path in readonly and readonly[path].exists():
@@ -968,7 +974,8 @@ def serve(project, port=8765, open_browser=True):
             origin = self.headers.get("Origin")
             if not self._host_ok() or self.headers.get("X-PM-Token") != token or (origin and origin not in cfg["origins"]):
                 return self._json(403, {"ok": False, "error": "Forbidden"})
-            if urlparse(self.path).path != "/api/save":
+            route = urlparse(self.path).path
+            if route not in ("/api/save", "/api/save-final"):
                 return self._json(404, {"ok": False, "error": "Not found"})
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -981,13 +988,16 @@ def serve(project, port=8765, open_browser=True):
                 if not isinstance(body, dict):
                     raise ValueError("Invalid request")
                 with lock:
-                    res = commit_edit(project, body)
+                    res = commit_final_edit(project, body) if route == "/api/save-final" else commit_edit(project, body)
             except ScopeConflict as e:
                 return self._json(409, {"ok": False, "error": str(e)})
             except (ValueError, KeyError, json.JSONDecodeError) as e:
                 return self._json(400, {"ok": False, "error": str(e)})
             except SystemExit:
                 return self._json(400, {"ok": False, "error": "Project check failed"})
+            if route == "/api/save-final":
+                print(f"SAVED final {stem} v{res.get('final_version')}", flush=True)
+                return self._json(200, {"ok": True, "result": res, "state": final_doc_state(project, live={"token": token})})
             print(f"SAVED {stem} v{res['scope_version']} ({res['run']})", flush=True)
             return self._json(200, {"ok": True, "result": res, "state": validation_doc_state(project, live={"token": token})})
 
@@ -1102,6 +1112,10 @@ def finalize_check(project):
     newnum = sorted(_numbers(final) - _numbers(val), key=lambda x: (len(x), x))
     if newnum:
         errors.append("numbers that are not in the validated document: " + ", ".join(newnum[:20]))
+    ftitle = (doc_headings(final) or [(1, "")])[0][1]
+    flabel = doc_type(project)["final_label"]
+    if not re.search(r"\b" + re.escape(flabel) + r"\s*$", ftitle, re.I):
+        warnings.append(f"the title should end with '{flabel}' (the final document is not called '{doc_type(project)['label']}'): got '{ftitle}'")
     if not extra or "open items" not in [t.lower() for t in extra]:
         warnings.append("no Open items section (fine when the validated document has no open or weak items)")
     return {"ok": not errors, "errors": errors, "warnings": warnings}
@@ -1178,8 +1192,58 @@ def finalize_record(project, run):
     return {"recorded": True, **rec, "errors": []}
 
 
-def build_final_doc(project):
-    d = ROOT / project
+def record_final_edit(project, run=None, source="editor", base_hash=None):
+    """The PM edited scopes/<P>_<stem>.md (in the final page or by hand). Save it as the next final version.
+    The sources do not change: the edit keeps the validation and context versions the document was written from.
+    No fact guard here: this is the PM's own text (final-check still runs on /pm-scope)."""
+    fp = final_path(project)
+    if not fp.exists():
+        raise ValueError("No final document yet. Run /pm-scope first.")
+    text = fp.read_text(encoding="utf-8")
+    if base_hash is not None and sha(text) != base_hash:
+        raise ScopeConflict("The final document changed since this page loaded. Reload and try again.")
+    n, snap = latest(project, "final-ver")
+    if snap and snap.read_text(encoding="utf-8") == text:
+        return {"recorded": False, "final_version": n, "reason": "no change since the last saved version"}
+    st = final_status(project)
+    fr = final_runs(project)
+    lastf = fr[-1] if fr else None
+    rec = {"ts": now(), "run": run or f"R-{dt.datetime.now():%Y%m%d-%H%M%S}-final-edit", "source": source, "final_version": snapshot_final(project),
+           "validation_version": (lastf or {}).get("validation_version", st["validation"]["version"]),
+           "context_version": (lastf or {}).get("context_version", st["validation"]["context_version"]),
+           "final_sha": sha(text), "warnings": []}
+    integ = verify_versions(project, seal=False)
+    if not integ["issues"]:
+        verify_versions(project, seal=True)
+    append_jsonl(ROOT / project / "log" / "final_runs.jsonl", rec)
+    append_jsonl(events_path(project), {"ts": rec["ts"], "run": rec["run"], "skill": "pm-scope", "step": "final-edit", "type": "version",
+                 "status": "ok", "actor": "pm", "summary": f"PM edited the final document: saved as final v{rec['final_version']}",
+                 "details": [f"Source: {source}", f"Still based on validation v{rec['validation_version']}, context {rec['context_version']}"],
+                 "files": [f"scopes/{fp.name}"]})
+    build_log(project)
+    build_final_doc(project)
+    build_brief(project)
+    return {"recorded": True, **rec}
+
+
+def commit_final_edit(project, body):
+    """Server mode: write the PM's edited final markdown, then record it as the next version."""
+    fp = final_path(project)
+    text = body.get("final_md")
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Empty document")
+    if len(text.encode("utf-8")) > MAX_SCOPE_BYTES:
+        raise ValueError("Document too large")
+    if fp.exists() and sha(fp.read_text(encoding="utf-8")) != body.get("base_hash"):
+        raise ScopeConflict("The final document changed since this page loaded. Reload and try again.")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    if not text.endswith("\n"):
+        text += "\n"
+    fp.write_text(text, encoding="utf-8")
+    return record_final_edit(project, source="editor")
+
+
+def final_doc_state(project, live=None):
     fp = final_path(project)
     if not fp.exists():
         die(f"No scopes/{project}_{doc_type(project)['stem']}.md yet. Run /pm-scope {project} first.")
@@ -1187,12 +1251,16 @@ def build_final_doc(project):
     if not versions(project, "final-ver"):
         snapshot_final(project)
     st = final_status(project)
-    data = {"project": project, "doc": doc_cfg(project), "generated": now(), "md": text, "hash": sha(text), "status": st,
+    return {"project": project, "doc": doc_cfg(project), "generated": now(), "md": text, "hash": sha(text), "status": st, "live": live,
             "links": {"validation": f"reports/{project}_{doc_type(project)['stem']}_validation.html",
                       "status": f"reports/{project}_{doc_type(project)['stem']}_validation_status.html",
                       "evaluation": f"reports/{project}_evaluation.html", "brief": f"reports/{project}_brief.html"}}
-    return render("final_doc.html", f"{project} · {doc_type(project)['title']}", data,
-                  d / "reports" / f"{project}_{doc_type(project)['stem']}.html")
+
+
+def build_final_doc(project):
+    data = final_doc_state(project)
+    return render("final_doc.html", f"{project} · {doc_type(project)['final_label']}", data,
+                  ROOT / project / "reports" / f"{project}_{doc_type(project)['stem']}.html")
 
 
 
@@ -1328,6 +1396,7 @@ def main():
     a = sp.add_parser("final-status"); a.add_argument("project")
     a = sp.add_parser("final-snapshot"); a.add_argument("project")
     a = sp.add_parser("final-check"); a.add_argument("project")
+    a = sp.add_parser("final-edit-record"); a.add_argument("project")
     a = sp.add_parser("final-record"); a.add_argument("project"); a.add_argument("--run", required=True)
     a = sp.add_parser("migrate"); a.add_argument("project")
     a = sp.add_parser("pm-queue"); a.add_argument("project"); a.add_argument("--json", action="store_true")
@@ -1418,6 +1487,13 @@ def main():
         r = finalize_check(a.project)
         print(json.dumps(r, indent=2, ensure_ascii=False))
         sys.exit(0 if r["ok"] else 1)
+    elif a.cmd == "final-edit-record":
+        require(a.project)
+        try:
+            r = record_final_edit(a.project, source="hand edit")
+        except ValueError as e:
+            die(str(e))
+        print(json.dumps(r, indent=2, ensure_ascii=False))
     elif a.cmd == "final-record":
         require(a.project)
         r = finalize_record(a.project, a.run)
