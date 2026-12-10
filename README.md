@@ -37,7 +37,7 @@
 4. **Initialize it:** `/pm-init My_Product_Scope --scope` (or `--idea`, `--outcome`).
 5. **Add sources, then research:** drop files in `My_Product_Scope/references/`, run `/pm-research My_Product_Scope --all`.
 6. **Validate the evidence:** `/pm-validate My_Product_Scope`, then answer or ignore the open questions.
-7. **Write the final document in your voice:** `/pm-scope My_Product_Scope`, then export to Word.
+7. **Write the final document in your voice, last:** when the validation is good enough (it does not have to be 100%), run `/pm-scope My_Product_Scope`, then export to Word. Open gaps go into an *Open items* section.
 
 The full walkthrough is in [section 8](#8-step-by-step-guide).
 
@@ -268,7 +268,7 @@ claude
 | `/pm-validate` | the latest context only | `validation/<P>_<stem>_validation.md`, the editor page, the open-question and evaluation reports |
 | `/pm-scope` | the validation document only | `scopes/<P>_<stem>.md`, the final page `reports/<P>_<stem>.html` |
 
-**The loop that matters:** research → context → validation → *your answers* → context → validation. When the validation is where you want it, run `/pm-scope` for the final document. Each pass makes the document more complete and leaves a version behind.
+**The loop that matters:** research → context → validation → *your answers* → context → validation. When the validation is where you want it (not necessarily 100%; remaining gaps become *Open items*), run `/pm-scope` for the final document. `/pm-scope` always comes last. Each pass makes the document more complete and leaves a version behind.
 
 ---
 
@@ -405,7 +405,7 @@ Reports required-for-stage and overall completion, completion by group, the top 
 *The evaluation report: required and overall completion, completion by template group, top blockers, and the trend across scope runs.*
 
 ### Step 8: `/pm-scope <Project> [--note "<emphasis>"]` (final step)
-> Run it after `/pm-validate`. It needs a validated document; it never reads the context or research.
+> Run it after `/pm-validate`. It needs a validated document; it never reads the context or research. The validation does not have to be 100%: you decide when it is good enough. Questions that are still partial or unanswered appear in the final document's short *Open items* section, so you can ship a document that is honest about what is not settled yet.
 
 1. The **scope-author** agent rewrites `validation/<Project>_<stem>_validation.md` in your voice (rules in `pm-voice-guide`): same template headings, plain claims instead of strength labels, no gap commentary, linked `[S#]` citations, a `## References` section, and one short **Open items** section for what is still unresolved.
 2. `pm.py final-check` enforces rewrite-only: the headings match, no *Needs PM input* or *Drafting notes*, no Strong/Moderate/Weak labels, and no new number, source or citation. It retries up to twice, then stops.
@@ -435,7 +435,7 @@ Rebuilds and summarizes the landing page, `<Project>/reports/<Project>_brief.htm
 
 ## 9. The validation editor and final page (browser)
 
-There are two pages. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document. `reports/<Project>_<stem>.html` is the **final page**: a clean, read-only view of the PM-voice document from `/pm-scope`, with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
+There are two pages, one for each stage. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document; you use it during `/pm-validate` (Steps 5 and 6). `reports/<Project>_<stem>.html` is the **final page**, produced last by `/pm-scope` (Step 8): a clean, read-only view of the PM-voice document from `/pm-scope`, with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
 
 ![Scope editor: section list with completion badges, the next-step bar, and open-question answer boxes](docs/images/scope-editor.png)
 *The validation editor. The left rail shows completion per section, the bar at the top shows queued changes, and each section has **✎ Edit** and answer boxes for its open questions.*

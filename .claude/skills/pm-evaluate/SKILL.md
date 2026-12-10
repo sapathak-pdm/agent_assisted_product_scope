@@ -25,5 +25,6 @@ argument-hint: <Project>
    - completion by template group (scope: Why / Who / What / How / When; idea and outcome: the template's group headings, as listed in the report)
    - the top 5 blockers (required sections with the lowest %) and how many questions are open in each
    - the path: `reports/<Project>_evaluation.html`
+   - a reminder that the score is a guide, not a gate: `/pm-scope` can be run at any completion level, and unresolved questions go to its *Open items* section
 
 `/pm-validate` runs this automatically at the end of every run (the reports are rebuilt by `pm.py validate-record`).

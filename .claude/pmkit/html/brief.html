@@ -47,7 +47,7 @@ let nx;if(!C.version)nx=['/pm-init '+P,'No context file yet.'];
 else if(newRefs)nx=[`/pm-research ${P}`,`${newRefs} new reference source(s) not read yet.`];
 else if(!anyResearch)nx=[`/pm-research ${P} --all`,'No research has been run yet.'];
 else if(!sc.exists)nx=[`${CMD} ${P}`,`Research is ready; no ${LBLl} written yet.`];
-else if(ss&&ss.required_pct<100)nx=[`${CMD} ${P}`,`${DOC.label} is ${ss.required_pct}% complete${SAME?'':` for the ${SL[ss.stage==='EC'?'EC':'PB']} stage`}: answer the open questions.`];
+else if(ss&&ss.required_pct<100)nx=[`${CMD} ${P}`,`${DOC.label} is ${ss.required_pct}% complete${SAME?'':` for the ${SL[ss.stage==='EC'?'EC':'PB']} stage`}: answer the open questions, or run /pm-scope ${P} when it is good enough (gaps become Open items).`];
 else if(!fin.exists)nx=[`/pm-scope ${P}`,`Validation is complete. Write the final ${LBLl} in your voice.`];
 else if(fin.stale)nx=[`/pm-scope ${P}`,`The final ${LBLl} is older than its validation or context. Rewrite it.`];
 else if(newVal)nx=[`/pm-value ${P}`,`${newVal} new value document(s) not summarized.`];
