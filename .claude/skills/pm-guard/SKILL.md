@@ -1,19 +1,19 @@
 ---
-name: project-guard
+name: pm-guard
 description: Mandatory safety check run first by every project command and agent. Strictly verifies the project folder name, checks that the latest versioned context file belongs to that folder, gets the PM's yes/no confirmation, and locks all reads and writes to that one folder. Prevents mixing context and sources across projects.
 user-invocable: false
 ---
 
 # Project Guard
 
-**One run = one project.** Every output is written in the same folder where `/project-init` was run. Sources from different projects are never mixed.
+**One run = one project.** Every output is written in the same folder where `/pm-init` was run. Sources from different projects are never mixed.
 **If any check fails: STOP.** Don't guess, auto-correct, or switch to a similar folder.
 
 ## Part A: Commands (main session)
 
 ### A1–A2. Strict check (always use the toolkit)
 ```bash
-python3 .claude/pmkit/pm.py check <Project>          # /project-init uses: check <Project> --init
+python3 .claude/pmkit/pm.py check <Project>          # /pm-init uses: check <Project> --init
 ```
 It returns JSON, and exit code 1 means stop. It checks:
 - **Name rules:** letters, digits, `_` and `-` only, no spaces, and not a reserved folder (`templates`, `.claude`, `scopes`, `log`, `reports`).

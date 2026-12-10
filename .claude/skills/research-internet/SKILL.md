@@ -1,13 +1,13 @@
 ---
 name: research-internet
-description: Sub-skill of /project-research for internet and blog research (news, trends, incidents, thought leadership, sentiment, blog angles). Writes the next version of research/internet_research_v<N>.md, records the run in the lock file, and logs every step. Not invoked directly.
+description: Sub-skill of /pm-research for internet and blog research (news, trends, incidents, thought leadership, sentiment, blog angles). Writes the next version of research/internet_research_v<N>.md, records the run in the lock file, and logs every step. Not invoked directly.
 user-invocable: false
 ---
 
 # Sub-skill: research-internet
 
-**Inputs from /project-research:** PROJECT, RUN id, FOCUS.
-**Log every step** with `--skill project-research --step research-internet`.
+**Inputs from /pm-research:** PROJECT, RUN id, FOCUS.
+**Log every step** with `--skill pm-research --step research-internet`.
 
 1. Log `--type plan --status ok --summary "Internet research planned" --detail "focus: <FOCUS>"`.
 2. **Versions**

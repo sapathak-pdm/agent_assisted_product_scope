@@ -1,12 +1,12 @@
 ---
-name: project-research
-description: Researches a project using up to three sub-skills (references, market, internet/blog). Each writes a versioned output (v1, v2…) and logs its own steps. Afterwards a new version of the context file is created automatically. Reference files already read (per the lock file) are never re-read unless --force is given. Usage - /project-research <Project> [--all | --references --market --internet] [--force [files]] [--focus "<text>"] [--status]
+name: pm-research
+description: Researches a project using up to three sub-skills (references, market, internet/blog). Each writes a versioned output (v1, v2…) and logs its own steps. Afterwards a new version of the context file is created automatically. Reference files already read (per the lock file) are never re-read unless --force is given. Usage - /pm-research <Project> [--all | --references --market --internet] [--force [files]] [--focus "<text>"] [--status]
 argument-hint: <Project> [--all | --references | --market | --internet|--blog] [--force ["a.pdf,b.pdf"]] [--focus "<text>"] [--status]
 ---
 
-# /project-research: Research → Versioned Findings → New Context Version
+# /pm-research: Research → Versioned Findings → New Context Version
 
-**Workflow:** `/project-init` → **`/project-research`** → `/project-validate` (→ `/project-evaluate` runs automatically)
+**Workflow:** `/pm-init` → **`/pm-research`** → `/pm-validate` (→ `/pm-evaluate` runs automatically)
 
 You orchestrate. **Don't read source documents or search the web yourself.** The sub-skills delegate that work to agents.
 
@@ -28,7 +28,7 @@ Every completed run ends with a **new context version** `<Project>_context_v<N+1
 ## Step 0: Run id + guard
 ```bash
 RUN=$(python3 .claude/pmkit/pm.py new-run research)
-python3 .claude/pmkit/pm.py check <Project>            # project-guard A1–A2
+python3 .claude/pmkit/pm.py check <Project>            # pm-guard A1–A2
 ```
 On failure, stop. If the project exists, log `--step guard --type guard --status fail`.
 
@@ -41,7 +41,7 @@ On failure, stop. If the project exists, log `--step guard --type guard --status
 - `--status`: show the plan and latest versions, log `plan/ok`, and **stop**.
 - If references are selected but `to_read` is empty and no other mode was selected, say "All references already read. Use `--force` to re-read." Log `skip`, then stop.
 
-## Step 2: Confirm ⏸ (project-guard A3)
+## Step 2: Confirm ⏸ (pm-guard A3)
 ```
 Project check: please confirm
   Project folder : AKAM_Projects/<Project>/      Context: <Project>_context_v<N>.md
@@ -64,7 +64,7 @@ With more than one selected, launch their agents **in parallel** (one message, s
 
 ## Step 4: Auto-update the context (new version)
 1. `CUR=$(pm.py latest <Project> context)`, `NEW=$(pm.py next <Project> context)`
-2. Use the **context-curator** agent with `PROJECT`, `confirmed: yes`, `CURRENT_CONTEXT: $CUR`, `OUTPUT: $NEW`, `RESEARCH:` the version files written in *this* run, and `RUN_LABEL: /project-research <options>`.
+2. Use the **context-curator** agent with `PROJECT`, `confirmed: yes`, `CURRENT_CONTEXT: $CUR`, `OUTPUT: $NEW`, `RESEARCH:` the version files written in *this* run, and `RUN_LABEL: /pm-research <options>`.
 3. Verify: `pm.py check <Project>` must pass, and its `context_version` must be the new one. If it fails, log `error/fail` and tell the PM. The previous version is still the latest valid one.
 4. Log `--step context-update --type version --status ok --summary "Context v<N+1> created" --file <NEW>`, with `--detail` lines copied from the new version's §7 Change log entry.
 
@@ -77,4 +77,4 @@ Show a compact packet. **Don't dump whole files.**
 If the PM answers questions or corrects facts: log each one as `--step pm-input --type decision --actor PM`, then run the **context-curator** again with `PM_INPUT:` the answers. That creates the next context version. Log it.
 
 ## Step 6: Hand-off
-"Research done: context is now v<N>. Run `/project-validate <Project>`." The brief has already been rebuilt automatically.
+"Research done: context is now v<N>. Run `/pm-validate <Project>`." The brief has already been rebuilt automatically.

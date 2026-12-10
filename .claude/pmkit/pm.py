@@ -16,7 +16,7 @@ Source tracking (lock files)
   plan <Project> references|value [--force] [--force-files "a.pdf,b.pdf"]
   lock-add <Project> references|value --file <name> --tag <S1> [--status Read]
   lock-web <Project> --mode market|internet --output <file> --focus "<text>" --sources <n>
-Validation (evidence-annotated document, /project-validate)
+Validation (evidence-annotated document, /pm-validate)
   questions [<Project>] [--json] [--type T]   question index parsed from the type's template in templates/
   validate-record <Project> --run <RUN>   validate log/.validation_status_pending.json, apply PM ignores, append to
                                         log/validation_runs.jsonl, snapshot log/validation_versions/<P>_<stem>_validation_v<N>.md,
@@ -30,7 +30,7 @@ Validation (evidence-annotated document, /project-validate)
                                         list PM answers, section edits and ignored questions waiting to be folded into the next
                                         context version / mark them applied after the context-curator ran
   migrate <Project>                     one-time move from the old layout (document in scopes/, scope_* logs) to validation/
-Final document (PM voice, /project-scope)
+Final document (PM voice, /pm-scope)
   final-status <Project>                can the final step run? validation/context versions, hand edits, stale flags (JSON)
   final-check <Project>                 guard on scopes/<P>_<stem>.md against the validated document: headings, leftover evidence
                                         labels, new numbers, new or unlinked sources (exit 1 on errors)
@@ -144,7 +144,7 @@ def validation_path_for(project, t):
 
 
 def final_path_for(project, t):
-    """The final PM-voice document written by /project-scope. scopes/ holds exactly this one file."""
+    """The final PM-voice document written by /pm-scope. scopes/ holds exactly this one file."""
     return ROOT / project / "scopes" / f"{project}_{DOC_TYPES[t]['stem']}.md"
 
 
@@ -157,7 +157,7 @@ def doc_cfg(project):
     t = project_type(project)
     c = DOC_TYPES[t]
     return {"type": t, "label": c["label"], "title": c["title"], "stem": c["stem"], "stage_labels": c["stage_labels"],
-            "stage_default": c["stage_default"], "groups": groups_for(t), "command": "/project-validate"}
+            "stage_default": c["stage_default"], "groups": groups_for(t), "command": "/pm-validate"}
 
 
 def kind_spec(project, kind):
@@ -218,14 +218,14 @@ def check_project(name, init=False):
     except ValueError as e:
         res["errors"].append(str(e))
         return res
-    if not init and not (d / "references").is_dir():   # /project-init creates references/ itself
+    if not init and not (d / "references").is_dir():   # /pm-init creates references/ itself
         res["errors"].append("Missing references/ folder.")
     n, ctx = latest(name, "context")
     res["context"] = str(ctx.relative_to(ROOT)) if ctx else None
     res["context_version"] = f"v{n}" if ctx else None
     if not init:
         if not ctx:
-            res["errors"].append(f"No {name}_context_v<N>.md found. Run /project-init {name}.")
+            res["errors"].append(f"No {name}_context_v<N>.md found. Run /pm-init {name}.")
         else:
             text = ctx.read_text(encoding="utf-8")
             first = text.splitlines()[0].strip() if text else ""
@@ -674,9 +674,24 @@ def rel(project, path):
     return str(Path(path).resolve().relative_to((ROOT / project).resolve()))
 
 
+# Skills were renamed project-* -> pm-*. Old events stay untouched on disk; only the display name is mapped.
+# project-scope was the evidence step before the validate/scope split, so it maps to pm-validate.
+SKILL_ALIAS = {"project-scope": "pm-validate", **{f"project-{n}": f"pm-{n}" for n in
+               ("init", "research", "validate", "evaluate", "value", "log", "brief", "guard")}}
+
+
+def read_events(project):
+    ev = read_jsonl(events_path(project))
+    for e in ev:
+        sk = e.get("skill")
+        if sk in SKILL_ALIAS:
+            e["skill"] = SKILL_ALIAS[sk]
+    return ev
+
+
 def build_log(project):
     d = ROOT / project
-    ev = read_jsonl(events_path(project))
+    ev = read_events(project)
     return render("log.html", f"{project} · Activity Log",
                   {"project": project, "generated": now(), "events": ev},
                   d / "log" / f"{project}_log.html")
@@ -714,7 +729,7 @@ def build_value(project):
     d = ROOT / project
     n, src = latest(project, "value")
     if not src:
-        die("No research/value_summary_v<N>.json yet. Run /project-value first.")
+        die("No research/value_summary_v<N>.json yet. Run /pm-value first.")
     data = json.loads(src.read_text(encoding="utf-8"))
     data.update({"project": project, "version": f"v{n}", "generated": now(),
                  "history": [f"{project}_value_v{i}.html" for i, _ in versions(project, "value")]})
@@ -739,7 +754,7 @@ def build_brief(project):
     valplan = plan(project, "value") if (d / "value").is_dir() else {}
     runs = validation_runs(project)
     last_scope = runs[-1]["summary"] if runs else None
-    ev = read_jsonl(events_path(project))
+    ev = read_events(project)
     stem = doc_type(project)["stem"]
     data = {
         "project": project, "generated": now(),
@@ -826,7 +841,7 @@ def validation_doc_state(project, live=None):
 def build_validation_doc(project):
     d = ROOT / project
     if not validation_path(project).exists():
-        die(f"No validation/{project}_{doc_type(project)['stem']}_validation.md yet. Run /project-validate {project} first.")
+        die(f"No validation/{project}_{doc_type(project)['stem']}_validation.md yet. Run /pm-validate {project} first.")
     st = validation_doc_state(project)
     return render("validation_doc.html", f"{project} · {doc_type(project)['title']}", st,
                   d / "reports" / f"{project}_{doc_type(project)['stem']}_validation.html")
@@ -878,7 +893,7 @@ def commit_edit(project, payload):
         it["scope_version"] = vn
         append_jsonl(d / "log" / "pm_input_pending.jsonl", it)
     for ev in events:
-        ev.update({"skill": "project-validate", "actor": "PM"})
+        ev.update({"skill": "pm-validate", "actor": "PM"})
         append_jsonl(events_path(project), ev)
     build_log(project); build_validation_status(project); build_evaluate(project); build_validation_doc(project); build_brief(project)
     return {"scope_version": vn, "run": rec.get("run"), "summary": rec["summary"]}
@@ -906,7 +921,7 @@ def serve(project, port=8765, open_browser=True):
     from urllib.parse import urlparse
     d = require(project)
     if not validation_path(project).exists():
-        die(f"No validation/{project}_{doc_type(project)['stem']}_validation.md yet. Run /project-validate {project} first.")
+        die(f"No validation/{project}_{doc_type(project)['stem']}_validation.md yet. Run /pm-validate {project} first.")
     stem = doc_type(project)["stem"]
     token, lock, cfg = secrets.token_urlsafe(24), threading.Lock(), {}
     readonly = {f"/reports/{project}_{stem}_status.html": d / "reports" / f"{project}_{stem}_status.html",
@@ -992,7 +1007,7 @@ def serve(project, port=8765, open_browser=True):
         srv.server_close()
 
 
-# ---------------------------------------------------------------- final document (PM voice), written by /project-scope
+# ---------------------------------------------------------------- final document (PM voice), written by /pm-scope
 FORBIDDEN_IN_FINAL = [
     (r"Needs PM input", "a 'Needs PM input' marker (open items belong in the Open items section)"),
     (r"Drafting notes", "a 'Drafting notes' section"),
@@ -1035,11 +1050,11 @@ def _numbers(text):
 
 def finalize_check(project):
     """Mechanical guard on the PM-voice document: it may rewrite, never add facts. Compares scopes/<P>_<stem>.md with
-    validation/<P>_<stem>_validation.md. Errors block /project-scope from recording; warnings are shown to the PM."""
+    validation/<P>_<stem>_validation.md. Errors block /pm-scope from recording; warnings are shown to the PM."""
     fp, vp = final_path(project), validation_path(project)
     errors, warnings = [], []
     if not vp.exists():
-        return {"ok": False, "errors": ["No validation document yet. Run /project-validate first."], "warnings": []}
+        return {"ok": False, "errors": ["No validation document yet. Run /pm-validate first."], "warnings": []}
     if not fp.exists():
         return {"ok": False, "errors": ["No final document yet."], "warnings": []}
     final, val = fp.read_text(encoding="utf-8"), vp.read_text(encoding="utf-8")
@@ -1094,7 +1109,7 @@ def final_runs(project):
 
 
 def final_status(project):
-    """What /project-scope needs to decide whether it may run, and what the page and brief show."""
+    """What /pm-scope needs to decide whether it may run, and what the page and brief show."""
     d = ROOT / project
     vp, fp = validation_path(project), final_path(project)
     vruns = validation_runs(project)
@@ -1109,11 +1124,11 @@ def final_status(project):
     ftext = fp.read_text(encoding="utf-8") if fp.exists() else None
     reasons = []
     if not vp.exists():
-        reasons.append("No validation document. Run /project-validate first.")
+        reasons.append("No validation document. Run /pm-validate first.")
     elif last and last.get("context_version") != f"v{ctx_now}":
-        reasons.append(f"The validation document was built from context {last.get('context_version')}, but the latest is v{ctx_now}. Run /project-validate first.")
+        reasons.append(f"The validation document was built from context {last.get('context_version')}, but the latest is v{ctx_now}. Run /pm-validate first.")
     elif vsnap and vsnap.read_text(encoding="utf-8") != vtext:
-        reasons.append("The validation document was edited by hand after its last saved version. Run /project-validate or save it in the editor first.")
+        reasons.append("The validation document was edited by hand after its last saved version. Run /pm-validate or save it in the editor first.")
     return {
         "validation": {"exists": vp.exists(), "version": vn or None, "context_version": last.get("context_version") if last else None,
                        "summary": last.get("summary") if last else None},
@@ -1164,7 +1179,7 @@ def build_final_doc(project):
     d = ROOT / project
     fp = final_path(project)
     if not fp.exists():
-        die(f"No scopes/{project}_{doc_type(project)['stem']}.md yet. Run /project-scope {project} first.")
+        die(f"No scopes/{project}_{doc_type(project)['stem']}.md yet. Run /pm-scope {project} first.")
     text = fp.read_text(encoding="utf-8")
     if not versions(project, "final-ver"):
         snapshot_final(project)
@@ -1182,7 +1197,7 @@ def build_final_doc(project):
 def migrate_project(project):
     """Move a project from the old layout (the evidence-annotated document in scopes/, logs named scope_*) to the
     validation layout (validation/, validation_runs.jsonl, validation_versions/). Idempotent; contents are untouched,
-    only names and paths change. scopes/ is left empty for the final PM-voice document written by /project-scope."""
+    only names and paths change. scopes/ is left empty for the final PM-voice document written by /pm-scope."""
     d = require(project)
     t = project_type(project)
     stem = DOC_TYPES[t]["stem"]
@@ -1381,7 +1396,7 @@ def main():
         sys.exit(0 if r["recorded"] else 1)
     elif a.cmd == "migrate":
         moved = migrate_project(a.project)
-        append_jsonl(events_path(a.project), {"ts": now(), "run": "migrate", "skill": "project-validate", "step": "migrate", "type": "write",
+        append_jsonl(events_path(a.project), {"ts": now(), "run": "migrate", "skill": "pm-validate", "step": "migrate", "type": "write",
                      "status": "ok", "actor": "main", "summary": "Migrated to the validation layout" if moved else "Already on the validation layout",
                      "details": moved, "files": []})
         build(a.project, "all")

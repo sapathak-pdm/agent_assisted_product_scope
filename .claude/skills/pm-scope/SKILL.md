@@ -1,12 +1,12 @@
 ---
-name: project-scope
-description: Final step. Writes the project's document (scope, idea brief or outcome proposal) in the Product Manager's own voice as <Project>/scopes/<Project>_<stem>.md, by rewriting the validated document from /project-validate. Same template headings, plain claims, no evidence-strength labels or gap commentary, unresolved items in one short Open items section, hyperlinked citations and a References section. It adds no fact, number or source that is not in the validated document, and a mechanical check enforces that. Produces a clean view and export page (Word, HTML, PDF). Usage - /project-scope <Project> [--note "<voice or emphasis instruction>"]
+name: pm-scope
+description: Final step. Writes the project's document (scope, idea brief or outcome proposal) in the Product Manager's own voice as <Project>/scopes/<Project>_<stem>.md, by rewriting the validated document from /pm-validate. Same template headings, plain claims, no evidence-strength labels or gap commentary, unresolved items in one short Open items section, hyperlinked citations and a References section. It adds no fact, number or source that is not in the validated document, and a mechanical check enforces that. Produces a clean view and export page (Word, HTML, PDF). Usage - /pm-scope <Project> [--note "<voice or emphasis instruction>"]
 argument-hint: <Project> [--note "<text>"]
 ---
 
-# /project-scope: Validated document → Final document in the PM's voice
+# /pm-scope: Validated document → Final document in the PM's voice
 
-**Pipeline:** `/project-research` → `/project-validate` → **`/project-scope`**. `/project-validate` proves what the evidence supports. This step writes the document you would sign and share. It rewrites; it never adds facts.
+**Pipeline:** `/pm-research` → `/pm-validate` → **`/pm-scope`**. `/pm-validate` proves what the evidence supports. This step writes the document you would sign and share. It rewrites; it never adds facts.
 
 **Project type:** `python3 .claude/pmkit/pm.py type <Project>` returns `type`, `label`, `stem`, `template`, `validation_document` and `final_document`. `<stem>` is `scope`, `idea` or `outcome`.
 **Inputs:** the validated document `validation/<Project>_<stem>_validation.md` (the **only** source of facts) and the type's fixed template (headings only).
@@ -19,17 +19,17 @@ argument-hint: <Project> [--note "<text>"]
 | `reports/<Project>_<stem>.html` | clean view and export (Word, HTML, PDF) with a stale-source warning |
 
 ## Step 0: Run id + guard
-`RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project> --run "$RUN" --skill project-scope`. On failure, stop.
+`RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project> --run "$RUN" --skill pm-scope`. On failure, stop.
 
 ## Step 1: Prerequisites
-- Run `pm.py final-status <Project>`. If `can_run` is false, **stop** and show `reasons` (usually: run `/project-validate <Project>` first). Never write a final document from an out-of-date or missing validation document.
+- Run `pm.py final-status <Project>`. If `can_run` is false, **stop** and show `reasons` (usually: run `/pm-validate <Project>` first). Never write a final document from an out-of-date or missing validation document.
 - `scopes/` contains nothing except `<Project>_<stem>.md`. If there are other files, **stop** and ask the PM to move them.
 - If the project still has the old layout (`scopes/` holds the evidence document), stop and run `python3 .claude/pmkit/pm.py migrate <Project>`.
 - If `validation.summary.required_counts` shows partial or unanswered questions, tell the PM how many: they will appear in the **Open items** section. This is allowed; the document is written from what is supported.
 - If `final.hand_edited` is true, the PM edited `scopes/<Project>_<stem>.md` by hand since its last saved version. **Ask** whether to overwrite it. On **yes**, run `pm.py final-snapshot <Project>` first so the hand-edited text is kept as a version; on **no**, stop.
-- Log `--skill project-scope --step prerequisites --type plan`.
+- Log `--skill pm-scope --step prerequisites --type plan`.
 
-## Step 2: Confirm ⏸ (project-guard A3)
+## Step 2: Confirm ⏸ (pm-guard A3)
 "This run will: write `scopes/<Project>_<stem>.md` in your voice from `validation/<Project>_<stem>_validation.md` (validation v<N>, context v<M>), check it against the validated document, save it as final v<K>, and build the final page." Wait for **yes**, and log it. Include the `--note` text if given.
 
 ## Step 3: Draft (delegate)
@@ -52,5 +52,5 @@ Show: the path, the number of Open items and what they are (one line each), anyt
 
 ## Step 6: Wrap up
 - Tell the PM which files to open: `reports/<Project>_<stem>.html` (the final document, exportable to Word) and `scopes/<Project>_<stem>.md`.
-- New facts or answers go through `/project-validate <Project>` (or the editor on the validation page), then `/project-scope` again. Editing `scopes/<Project>_<stem>.md` by hand is fine; the next run asks before overwriting, and keeps your version.
+- New facts or answers go through `/pm-validate <Project>` (or the editor on the validation page), then `/pm-scope` again. Editing `scopes/<Project>_<stem>.md` by hand is fine; the next run asks before overwriting, and keeps your version.
 - The final document has no completion score. The score belongs to the validation step.

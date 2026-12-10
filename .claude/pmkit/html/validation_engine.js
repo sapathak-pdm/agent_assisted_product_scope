@@ -5,7 +5,7 @@
   'use strict';
   // Per-project-type settings (scope | idea | outcome). Pages call configure(D.doc) first; defaults = scope.
   const GROUPS = { Why: 'WHY', Who: 'WHO', What: 'WHAT', How: 'HOW', When: 'WHEN' };
-  const CFG = { type: 'scope', label: 'Scope', stem: 'scope', command: '/project-validate' };
+  const CFG = { type: 'scope', label: 'Scope', stem: 'scope', command: '/pm-validate' };
   function configure(doc) {
     if (!doc) return CFG;
     Object.assign(CFG, { type: doc.type || CFG.type, label: doc.label || CFG.label, stem: doc.stem || CFG.stem, command: doc.command || CFG.command });
@@ -343,7 +343,7 @@
     }));
     scoreRun(rec);
     const pending = [], events = [];
-    const ev = (step, type, summary, details, files) => ({ ts, run, skill: 'project-validate', step, type, status: 'ok', actor: 'PM', summary, details: details || [], files: files || [] });
+    const ev = (step, type, summary, details, files) => ({ ts, run, skill: 'pm-validate', step, type, status: 'ok', actor: 'PM', summary, details: details || [], files: files || [] });
     res.answers.forEach(([qid, a]) => {
       const { q, sec } = qmap[qid], short = a.replace(/\s+/g, ' ');
       pending.push({ ts, run, kind: 'answer', id: qid, section: secLabel(sec), question: q.text, answer: a, scope_version: vn });
@@ -364,7 +364,7 @@
         .concat([e.kind === 'notes' ? 'Drafting notes: not queued for the context' : 'Queued for next context version'])));
     });
     events.push(ev('scope-edit', 'version', `${CFG.label} v${vn} saved from editor (${res.answers.length} answers, ${res.ignored.length} ignored, ${res.edited.length} section edits)`,
-      [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /project-validate folds them into a new context version'],
+      [`Required ${rec.summary.required_pct}% · overall ${rec.summary.overall_pct}%`, 'Changes queued in log/pm_input_pending.jsonl; next /pm-validate folds them into a new context version'],
       [`validation/${project}_${CFG.stem}_validation.md`, `log/validation_versions/${project}_${CFG.stem}_validation_v${vn}.md`]));
     return { text: res.text, rec, pending, events, answered: res.answered, covered: res.covered, ignored: res.ignored, edited: res.edited.map(e => e.id || e.key) };
   }

@@ -1,13 +1,13 @@
 ---
 name: research-market
-description: Sub-skill of /project-research for market and competitive web research. Writes the next version of research/market_research_v<N>.md, records the run in the lock file, and logs every step. Not invoked directly.
+description: Sub-skill of /pm-research for market and competitive web research. Writes the next version of research/market_research_v<N>.md, records the run in the lock file, and logs every step. Not invoked directly.
 user-invocable: false
 ---
 
 # Sub-skill: research-market
 
-**Inputs from /project-research:** PROJECT, RUN id, FOCUS.
-**Log every step** with `--skill project-research --step research-market`.
+**Inputs from /pm-research:** PROJECT, RUN id, FOCUS.
+**Log every step** with `--skill pm-research --step research-market`.
 
 1. Log `--type plan --status ok --summary "Market research planned" --detail "focus: <FOCUS>"`.
 2. **Versions**

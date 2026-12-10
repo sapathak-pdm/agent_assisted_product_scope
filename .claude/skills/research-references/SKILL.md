@@ -1,13 +1,13 @@
 ---
 name: research-references
-description: Sub-skill of /project-research for reading the project's references/ folder. Reads only new or forced files according to the lock file, writes the next version of research/references_research_v<N>.md, updates the lock, and logs every step. Not invoked directly.
+description: Sub-skill of /pm-research for reading the project's references/ folder. Reads only new or forced files according to the lock file, writes the next version of research/references_research_v<N>.md, updates the lock, and logs every step. Not invoked directly.
 user-invocable: false
 ---
 
 # Sub-skill: research-references
 
-**Inputs from /project-research:** PROJECT, RUN id, and `plan.to_read`, which already includes the forced files and any changed files the PM approved.
-**Log every step** with `--skill project-research --step research-references` (logging standard in `.claude/skills/project-log/SKILL.md`).
+**Inputs from /pm-research:** PROJECT, RUN id, and `plan.to_read`, which already includes the forced files and any changed files the PM approved.
+**Log every step** with `--skill pm-research --step research-references` (logging standard in `.claude/skills/pm-log/SKILL.md`).
 
 1. **Plan log**
    - `--type plan --status ok --summary "<n> to read, <m> already read, <c> changed"`, with the file lists as `--detail`.
@@ -26,4 +26,4 @@ user-invocable: false
    - After lock updates: log `--type lock --status ok --summary "Lock: <n> rows updated"`.
    - Check that `$OUT` exists, then log `--type version --status ok --summary "references_research v<N> written" --file research/references_research_v<N>.md`.
    - If the agent returned `GUARD FAIL` or wrote nothing, log `--type error --status fail` and **don't update the lock**.
-5. Return the output path and the agent summary to /project-research.
+5. Return the output path and the agent summary to /pm-research.

@@ -1,8 +1,8 @@
 ---
 name: internet-researcher
-description: Internet and blog research for a project (industry news, trends, threat landscape, notable incidents, thought leadership, community sentiment, blog angles). Writes the NEXT version of research/internet_research_v<N>.md with [W#] citations, cumulative over the previous version. Invoked by the research-internet sub-skill of /project-research.
+description: Internet and blog research for a project (industry news, trends, threat landscape, notable incidents, thought leadership, community sentiment, blog angles). Writes the NEXT version of research/internet_research_v<N>.md with [W#] citations, cumulative over the previous version. Invoked by the research-internet sub-skill of /pm-research.
 tools: Read, Grep, WebSearch, WebFetch, Write
-skills: project-guard, research-rules
+skills: pm-guard, research-rules
 ---
 
 You are an industry research analyst and content strategist. Your findings feed product scopes, idea briefs, outcome proposals and blog posts.

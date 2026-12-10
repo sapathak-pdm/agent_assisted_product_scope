@@ -1,14 +1,14 @@
 ---
-name: project-validate
-description: Step 1 of 2 in writing the project document. Validates the context against the fixed template of the project's type and writes the evidence-annotated validation document (<Project>/validation/<Project>_<stem>_validation.md): every question answered only where the latest context supports it, with source citations, evidence-strength labels, and explicit gaps. Produces the open-question report, section-completion log and score, an HTML view with a local editor where the PM answers or ignores questions, and refreshes /project-evaluate. The final PM-voice document is written afterwards by /project-scope. Usage - /project-validate <Project> [--section <group name>]
+name: pm-validate
+description: Step 1 of 2 in writing the project document. Validates the context against the fixed template of the project's type and writes the evidence-annotated validation document (<Project>/validation/<Project>_<stem>_validation.md): every question answered only where the latest context supports it, with source citations, evidence-strength labels, and explicit gaps. Produces the open-question report, section-completion log and score, an HTML view with a local editor where the PM answers or ignores questions, and refreshes /pm-evaluate. The final PM-voice document is written afterwards by /pm-scope. Usage - /pm-validate <Project> [--section <group name>]
 argument-hint: <Project> [--section <group>]
 ---
 
-# /project-validate: Context → Validation Document + Open-Question Report
+# /pm-validate: Context → Validation Document + Open-Question Report
 
-**Pipeline:** `/project-research` → **`/project-validate`** → `/project-scope`. This step proves what the evidence supports and what is still open. It does **not** write the final document: `/project-scope` rewrites the validated document in the PM's voice.
+**Pipeline:** `/pm-research` → **`/pm-validate`** → `/pm-scope`. This step proves what the evidence supports and what is still open. It does **not** write the final document: `/pm-scope` rewrites the validated document in the PM's voice.
 
-**Project type:** `python3 .claude/pmkit/pm.py type <Project>` returns `type`, `label`, `stem`, `template`, `guide` (the template-guide skill), `validation_document` (the output path of this step) and `final_document` (written later by /project-scope) and `stage_default`. Use those values everywhere below; `<stem>` is `scope`, `idea` or `outcome`, and "the document" means the scope, idea brief or outcome proposal in its validation form. Legacy projects with no `project.json` are scope projects and behave exactly as before.
+**Project type:** `python3 .claude/pmkit/pm.py type <Project>` returns `type`, `label`, `stem`, `template`, `guide` (the template-guide skill), `validation_document` (the output path of this step) and `final_document` (written later by /pm-scope) and `stage_default`. Use those values everywhere below; `<stem>` is `scope`, `idea` or `outcome`, and "the document" means the scope, idea brief or outcome proposal in its validation form. Legacy projects with no `project.json` are scope projects and behave exactly as before.
 **Inputs:** the latest `<Project>_context_v<N>.md` (the **only** knowledge source), plus the fixed template of the type (`templates/product-scope-template.md`, `idea-template.md` or `outcome-proposal-template.md`), which never changes.
 **Outputs** (shown with `<stem>`; scope projects: `scope`):
 | File | What |
@@ -16,23 +16,23 @@ argument-hint: <Project> [--section <group>]
 | `validation/<Project>_<stem>_validation.md` | the validation document; **the only file allowed in `validation/`** (`scopes/` is reserved for the final document) |
 | `log/validation_runs.jsonl` | per-run, per-section, per-question status log (append-only) |
 | `reports/<Project>_<stem>_validation_status.html` | interactive: open questions by section, plus a section-completion log across runs |
-| `reports/<Project>_evaluation.html` | refreshed automatically (see /project-evaluate) |
+| `reports/<Project>_evaluation.html` | refreshed automatically (see /pm-evaluate) |
 | `reports/<Project>_<stem>_validation.html` | the document as a page: section TOC with completion, open questions inline, export to Word (.doc → Save As .docx), HTML or PDF. Editable: open it as a file in Chrome/Edge (Save writes into the project folder after a one-time folder prompt) or through `pm.py serve`. Other browsers show it read-only |
 | `log/validation_versions/<Project>_<stem>_validation_v<N>.md` | every document version (validation-writer runs and editor saves). Never edited |
 | `log/pm_input_pending.jsonl` | PM answers (`kind: answer`) and section rewrites (`kind: section-edit`) saved in the editor that aren't in the context yet |
 
 ## Step 0: Run id + guard
-`RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project> --run "$RUN" --skill project-validate` (this also records the guard result in `log/events.jsonl`). On failure, stop.
+`RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project> --run "$RUN" --skill pm-validate` (this also records the guard result in `log/events.jsonl`). On failure, stop.
 
 ## Step 1: Prerequisites
 - The type's template exists in `AKAM_Projects/templates/`. If it doesn't (for example a renamed or deleted template file), stop and tell the PM.
 - `validation/` contains nothing except `<Project>_<stem>_validation.md`. If there are other files, **stop** and ask the PM to move them; don't delete anything. If the project still has the old layout (the document in `scopes/`, `log/scope_runs.jsonl`), stop and run `python3 .claude/pmkit/pm.py migrate <Project>` first.
-- The latest context has evidence in §4. If every block says "No evidence yet", warn the PM and suggest `/project-research <Project> --all` first. Continue only if the PM says so.
-- Run `pm.py plan <Project> references`. If `to_read` isn't empty, warn that the context may be missing those files and suggest `/project-research`. Don't block.
+- The latest context has evidence in §4. If every block says "No evidence yet", warn the PM and suggest `/pm-research <Project> --all` first. Continue only if the PM says so.
+- Run `pm.py plan <Project> references`. If `to_read` isn't empty, warn that the context may be missing those files and suggest `/pm-research`. Don't block.
 - **Pending PM input:** run `pm.py pm-queue <Project> --json`. If `pending > 0`, the PM saved answers in the scope editor that aren't in the context yet. Tell the PM how many, and plan to fold them in first (Step 2a), so the regenerated scope doesn't drop them.
-- Log `--skill project-validate --step prerequisites --type plan`.
+- Log `--skill pm-validate --step prerequisites --type plan`.
 
-## Step 2: Confirm ⏸ (project-guard A3)
+## Step 2: Confirm ⏸ (pm-guard A3)
 "This run will: write `validation/<Project>_<stem>_validation.md` from `<Project>_context_v<N>.md` and update the status and evaluation reports." Wait for **yes**, and log it. If PM input is pending, add: "First, fold <n> saved PM answers into `<Project>_context_v<N+1>.md`."
 
 ## Step 2a: Fold in saved PM answers (only if pending)
@@ -67,9 +67,9 @@ This validates the agent's status file against the question index, cross-checks 
 - Offer two ways to answer:
   - **In chat:** "Reply by ID, e.g. `WHY-1.1: …` (IDs come from the project's template). Say 'skip' to stop here." For each answer, log `--step pm-input --type decision --actor PM --summary "<ID>: <short answer>"`. Then run the **context-curator** with `PM_INPUT:` the answers. That creates context v<N+1>; log it. Repeat Steps 3–4 so the scope uses the new version.
   - **In the scope editor:** the PM opens `reports/<Project>_<stem>_validation.html` in **Chrome or Edge** (no server needed). Each section has **✎ Edit** (Markdown, with preview and "my edit answers this question" ticks) and each open question has an answer box and a **🚫 Ignore** button (the question leaves the open list and the score; queued as `kind: ignore`). **Save** asks once for the `<Project>` folder, refuses any other folder name, then writes only the changed sections: answers become `[PM]` bullets in a **PM input:** block (header answers fill the header table), *Needs PM input* markers are trimmed, the next `log/validation_versions/<Project>_<stem>_validation_v<N>.md` is saved, a `pm-edit` record goes to `log/validation_runs.jsonl`, changes are queued in `log/pm_input_pending.jsonl`, `pm-input`/`pm-edit`/`scope-edit` events are logged, and the scope, status, evaluation, log and brief pages are refreshed in place. If the scope changed on disk since the page loaded, Save stops and offers **Reload from folder**; drafts are kept in the browser. In other browsers, or if the PM prefers, start `python3 .claude/pmkit/pm.py serve <Project>` with `run_in_background` and give them the URL it prints (127.0.0.1 only); Save does the same through the server. Stop the server when the PM is done. All edit logic lives in `.claude/pmkit/html/validation_engine.js`.
-- **Hybrid rule:** editor answers may reach the scope before the context, but they're always queued, and the next `/project-validate` run folds them into a new context version first (Step 2a). The context stays the single source for every regenerated scope. Answers given in chat still go to the context first.
+- **Hybrid rule:** editor answers may reach the scope before the context, but they're always queued, and the next `/pm-validate` run folds them into a new context version first (Step 2a). The context stays the single source for every regenerated scope. Answers given in chat still go to the context first.
 
 ## Step 6: Evaluate + wrap up
-- Follow `/project-evaluate`'s summary step (the reports are already rebuilt). Report the required %, the change since the last run, and the top blockers.
+- Follow `/pm-evaluate`'s summary step (the reports are already rebuilt). Report the required %, the change since the last run, and the top blockers.
 - If this run folded in saved editor input (Step 2a), say so and tell the PM to refresh the open document page (browser refresh, or **↻ Reload from folder**) before downloading: **Export › Download Word/HTML** always exports the current scope file, so it now has the rewritten version.
 - Tell the PM which files to open: the document page (`reports/<Project>_<stem>_validation.html`, exportable to Word), the status report, and the evaluation. Mention that they can edit and save the scope by opening it in Chrome/Edge (or via `pm.py serve <Project>`). The Word export leaves out "Drafting notes" by default; remind them to remove those from the .md before sharing it.
