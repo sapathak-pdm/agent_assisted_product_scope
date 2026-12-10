@@ -412,6 +412,9 @@ Reports required-for-stage and overall completion, completion by group, the top 
 3. `final-record` saves `log/final_versions/<Project>_<stem>_v<N>.md`, seals it and builds `reports/<Project>_<stem>.html`, a clean page with a TOC and Export (Word, HTML, PDF; Open items and References optional).
 4. If you hand-edited `scopes/<Project>_<stem>.md`, it asks before overwriting and snapshots your version first. If the validation document changes afterwards, the final page shows it as stale.
 
+![Final page: table of contents, header table, linked citations and the Export menu](docs/images/final-page.png)
+*The final page (shown for an idea brief). The left rail lists the template sections, citations link to the References section, and **Export** produces Word, HTML or PDF.*
+
 **Old projects:** run `python3 .claude/pmkit/pm.py migrate <Project>` once to move the document into `validation/` and rename version files.
 
 ### Side track: `/pm-value <Project> [--force ["a.pdf,b.pdf"]] [--status]`
