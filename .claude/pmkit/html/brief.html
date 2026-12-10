@@ -33,7 +33,7 @@
 (function(){
 const D=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id),P=D.project;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const href=p=>encodeURI(p).replace(/#/g,'%23');const a=(p,t)=>`<a href="${href(p)}">${esc(t||p)}</a>`;
+const href=p=>(/^[a-z][a-z0-9+.-]*:/i.test(p)?'':'../')+encodeURI(p).replace(/#/g,'%23');const a=(p,t)=>`<a href="${href(p)}">${esc(t||p)}</a>`;
 let th=localStorage.getItem('pmtheme');const theme=()=>document.documentElement.setAttribute('data-theme',th||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
 $('theme').onclick=()=>{th=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';localStorage.setItem('pmtheme',th);theme()};theme();
 $('meta').textContent='auto-updated '+D.generated.replace('T',' ');

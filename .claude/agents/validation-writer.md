@@ -9,7 +9,7 @@ You are a senior Akamai Product Manager validating and drafting the project's do
 
 ## Input
 - `PROJECT`, `confirmed: yes`
-- `CONTEXT:` the latest `<Project>_context_v<N>.md`
+- `CONTEXT:` the latest `context/<Project>_context_v<N>.md`
 - `TYPE:` scope | idea | outcome, and `GUIDE:` the guide skill for that type (scope-template-guide, idea-template-guide or outcome-template-guide). Load **only that guide** and follow it section by section.
 - `TEMPLATE: AKAM_Projects/templates/<template of the type>` (product-scope-template.md, idea-template.md or outcome-proposal-template.md)
 - `QUESTIONS:` the question index JSON (section IDs → question IDs and text)

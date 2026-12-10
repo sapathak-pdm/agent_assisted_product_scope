@@ -1,12 +1,12 @@
 ---
 name: pm-brief
-description: One-page interactive local HTML summary of everything in a project folder (<Project>/<Project>_brief.html). Shows the Snapshot, key facts, context and research versions, sources read or unread, document completion (scope, idea brief or outcome proposal, by project type), value reports, recent activity, and all files, with links to the logs and reports, plus a suggested next step. Auto-updated whenever any skill changes anything. Not logged or versioned. Usage - /pm-brief <Project>
+description: One-page interactive local HTML summary of everything in a project folder (<Project>/reports/<Project>_brief.html). Shows the Snapshot, key facts, context and research versions, sources read or unread, document completion (scope, idea brief or outcome proposal, by project type), value reports, recent activity, and all files, with links to the logs and reports, plus a suggested next step. Auto-updated whenever any skill changes anything. Not logged or versioned. Usage - /pm-brief <Project>
 argument-hint: <Project>
 ---
 
 # /pm-brief: Project Landing Page
 
-**Output:** `AKAM_Projects/<Project>/<Project>_brief.html`. It's always overwritten and is **not versioned**. **Nothing is logged.**
+**Output:** `AKAM_Projects/<Project>/reports/<Project>_brief.html`. It's always overwritten and is **not versioned**. **Nothing is logged.**
 
 ## When it updates (automatically)
 - every time any skill logs an event (`pm.py log …` rebuilds it)

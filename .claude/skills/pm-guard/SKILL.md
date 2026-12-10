@@ -20,7 +20,7 @@ It returns JSON, and exit code 1 means stop. It checks:
 - **Exact match:** the name must match an existing top-level folder exactly, including case. The check compares strings, because a plain path check on macOS ignores case.
 - **references/** exists.
 - **Project type** from `<Project>/project.json` (`scope`, `idea` or `outcome`; no file = `scope`). An invalid file fails the check. The result's `type` field tells every skill which template, guide and document file to use (`pm.py type <Project>`).
-- **Latest context** `<Project>_context_v<N>.md` exists, its line 1 is `# PROJECT CONTEXT: <Project>`, and its Snapshot **Project folder** field equals `<Project>`.
+- **Latest context** `context/<Project>_context_v<N>.md` exists, its line 1 is `# PROJECT CONTEXT: <Project>`, and its Snapshot **Project folder** field equals `<Project>`.
 
 On failure, show the errors and any `similar` names *as suggestions only*, then ask the PM to re-run the command with the correct name. If no name was given, list valid project folders (those with a context file) and ask. Never pick one yourself.
 
@@ -29,7 +29,7 @@ Show this block and wait for an explicit **yes**. Use AskUserQuestion with Yes a
 ```
 Project check: please confirm
   Project folder : AKAM_Projects/<Project>/
-  Context        : <Project>_context_v<N>.md (latest)
+  Context        : context/<Project>_context_v<N>.md (latest)
   Project type   : <Scope | Idea Brief | Outcome Proposal>
   Name / stage   : <Snapshot name> / <stage>
   This run will  : <reads … / writes …>, all inside AKAM_Projects/<Project>/

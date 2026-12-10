@@ -2,7 +2,7 @@
 _Version: v<N> · Created: <YYYY-MM-DD HH:MM> by <command> · Based on: v<N-1 or none> · Research used: references v<n|–>, market v<n|–>, internet v<n|–>_
 <!--
 The project's single source of truth. /pm-validate writes the scope ONLY from this file.
-Versioned: never edit an older version. Each update is saved as the next file (<Project>_context_v<N+1>.md).
+Versioned: never edit an older version. Each update is saved as the next file (context/<Project>_context_v<N+1>.md).
 Built by the context-curator agent (auto-update after research), or by /pm-init (v1).
 Every fact carries a source tag: [S#] references · [M#] market · [W#] internet · [PM] PM decision.
 -->

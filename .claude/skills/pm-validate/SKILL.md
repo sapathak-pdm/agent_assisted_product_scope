@@ -9,7 +9,7 @@ argument-hint: <Project> [--section <group>]
 **Pipeline:** `/pm-research` → **`/pm-validate`** → `/pm-scope`. This step proves what the evidence supports and what is still open. It does **not** write the final document: `/pm-scope` rewrites the validated document in the PM's voice.
 
 **Project type:** `python3 .claude/pmkit/pm.py type <Project>` returns `type`, `label`, `stem`, `template`, `guide` (the template-guide skill), `validation_document` (the output path of this step) and `final_document` (written later by /pm-scope) and `stage_default`. Use those values everywhere below; `<stem>` is `scope`, `idea` or `outcome`, and "the document" means the scope, idea brief or outcome proposal in its validation form. Legacy projects with no `project.json` are scope projects and behave exactly as before.
-**Inputs:** the latest `<Project>_context_v<N>.md` (the **only** knowledge source), plus the fixed template of the type (`templates/product-scope-template.md`, `idea-template.md` or `outcome-proposal-template.md`), which never changes.
+**Inputs:** the latest `context/<Project>_context_v<N>.md` (the **only** knowledge source), plus the fixed template of the type (`templates/product-scope-template.md`, `idea-template.md` or `outcome-proposal-template.md`), which never changes.
 **Outputs** (shown with `<stem>`; scope projects: `scope`):
 | File | What |
 |---|---|
@@ -33,7 +33,7 @@ argument-hint: <Project> [--section <group>]
 - Log `--skill pm-validate --step prerequisites --type plan`.
 
 ## Step 2: Confirm ⏸ (pm-guard A3)
-"This run will: write `validation/<Project>_<stem>_validation.md` from `<Project>_context_v<N>.md` and update the status and evaluation reports." Wait for **yes**, and log it. If PM input is pending, add: "First, fold <n> saved PM answers into `<Project>_context_v<N+1>.md`."
+"This run will: write `validation/<Project>_<stem>_validation.md` from `context/<Project>_context_v<N>.md` and update the status and evaluation reports." Wait for **yes**, and log it. If PM input is pending, add: "First, fold <n> saved PM answers into `<Project>_context_v<N+1>.md`."
 
 ## Step 2a: Fold in saved PM answers (only if pending)
 1. Use the **context-curator** with `CURRENT_CONTEXT` = latest, `OUTPUT` = `pm.py next <Project> context`, and `PM_INPUT:` the `items` from `pm-queue --json` (each has `kind`, `id`, `question`, `answer`, `section`). They are PM decisions, tagged `[PM]`. For `kind: section-edit`, `answer` is the PM's full rewrite of that scope section: carry its new or changed facts into the matching §4 block, keep any [S#]/[M#]/[W#] citations it contains, and tag the rest `[PM]`; `answers_questions` lists the question IDs the PM marked answered by it. For `kind: ignore`, the PM ruled the question out as not applicable: the curator records it as a `[PM]` decision and the writer leaves it out of the open list and the score.

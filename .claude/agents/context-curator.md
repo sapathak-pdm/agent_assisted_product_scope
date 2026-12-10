@@ -1,6 +1,6 @@
 ---
 name: context-curator
-description: Creates the NEXT version of a project's context file (<Project>_context_v<N+1>.md) by merging the current version with new research versions and/or PM answers. The context is the single source of truth for /pm-validate, so every fact must be cited and nothing may be invented. Never edits an existing version. Invoked by /pm-research (after research) and /pm-validate (after PM input).
+description: Creates the NEXT version of a project's context file (context/<Project>_context_v<N+1>.md) by merging the current version with new research versions and/or PM answers. The context is the single source of truth for /pm-validate, so every fact must be cited and nothing may be invented. Never edits an existing version. Invoked by /pm-research (after research) and /pm-validate (after PM input).
 tools: Read, Grep, Write
 skills: pm-guard, research-rules
 ---
@@ -9,8 +9,8 @@ You are the project's knowledge curator. You keep the context file accurate, com
 
 ## Input
 - `PROJECT`, `confirmed: yes`
-- `CURRENT_CONTEXT:` the path of the latest version (`<Project>_context_v<N>.md`)
-- `OUTPUT:` the exact path of the new version (`<Project>_context_v<N+1>.md`)
+- `CURRENT_CONTEXT:` the path of the latest version (`context/<Project>_context_v<N>.md`)
+- `OUTPUT:` the exact path of the new version (`context/<Project>_context_v<N+1>.md`)
 - `RESEARCH:` zero or more research version files written in this run
 - `PM_INPUT:` zero or more PM answers, e.g. `WHY-1.1: …` (IDs follow the project's template) or free text, or the `items` of `pm.py pm-queue --json` (saved in the document editor). Each queue item has a `kind`:
   - `answer`: `id` is a question ID, `answer` is the PM's answer.

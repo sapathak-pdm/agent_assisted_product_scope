@@ -9,14 +9,13 @@ AKAM_Projects/
 ├── templates/                            ← fixed templates (never change): product-scope-template.md · idea-template.md · outcome-proposal-template.md (PDF originals alongside)
 ├── <Project>/                            ← created by the PM; set up by /pm-init <P> --scope|--idea|--outcome
 │   ├── project.json                      ← {"type": "scope|idea|outcome"}; no file = scope (legacy)
-│   ├── <Project>_brief.html              ← landing page (auto-updated, not versioned)
-│   ├── <Project>_context_v1.md, v2 …     ← versioned single source of truth (latest = highest N)
+│   ├── context/     <Project>_context_v1.md, v2 …   ← versioned single source of truth (latest = highest N)
 │   ├── references/  + sources.md + _research.lock.md
 │   ├── value/       + _value.lock.md
 │   ├── research/    references_research_vN.md · market_research_vN.md · internet_research_vN.md · value_summary_vN.json
 │   ├── validation/  <Project>_<scope|idea|outcome>_validation.md   ← the evidence-annotated document (from /pm-validate); the ONLY file here
 │   ├── scopes/      <Project>_<scope|idea|outcome>.md   ← the FINAL document in the PM's voice (from /pm-scope); the ONLY file here
-│   ├── reports/     <Project>_<stem>.html (final document view, Word export) · <Project>_<stem>_validation.html (validation view/editor) · <Project>_<stem>_validation_status.html · <Project>_evaluation.html · <Project>_value_vN.html
+│   ├── reports/     <Project>_brief.html (landing page, auto-updated, not versioned) · <Project>_<stem>.html (final document view, Word export) · <Project>_<stem>_validation.html (validation view/editor) · <Project>_<stem>_validation_status.html · <Project>_evaluation.html · <Project>_value_vN.html
 │   └── log/         events.jsonl · validation_runs.jsonl · final_runs.jsonl · <Project>_log.html · validation_versions/ · final_versions/ · versions.sha256.jsonl · pm_input_pending.jsonl
 └── .claude/
     ├── agents/   research-reader · market-researcher · internet-researcher · context-curator · validation-writer · scope-author · value-summarizer

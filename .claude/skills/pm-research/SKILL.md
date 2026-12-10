@@ -23,7 +23,7 @@ You orchestrate. **Don't read source documents or search the web yourself.** The
 | `--status` | show the read plan and latest versions only. Reads and writes nothing. | | |
 
 Options combine, e.g. `--references --market`. An unknown option means **stop** and show this table.
-Every completed run ends with a **new context version** `<Project>_context_v<N+1>.md` (auto-update; older versions are never touched).
+Every completed run ends with a **new context version** `context/<Project>_context_v<N+1>.md` (auto-update; older versions are never touched).
 
 ## Step 0: Run id + guard
 ```bash
@@ -44,12 +44,12 @@ On failure, stop. If the project exists, log `--step guard --type guard --status
 ## Step 2: Confirm ⏸ (pm-guard A3)
 ```
 Project check: please confirm
-  Project folder : AKAM_Projects/<Project>/      Context: <Project>_context_v<N>.md
+  Project folder : AKAM_Projects/<Project>/      Context: context/<Project>_context_v<N>.md
   Sub-skills     : references [x] → v<k>   market [ ] → v<k>   internet [ ] → v<k>
   Will READ      : <n> new: … | forced: …
   Will SKIP      : <n> already read | changed since read: … (re-read these? y/n)
   Web focus      : "<focus>"
-  Will WRITE     : research/…_v<k>.md files, then <Project>_context_v<N+1>.md, all inside this folder
+  Will WRITE     : research/…_v<k>.md files, then context/<Project>_context_v<N+1>.md, all inside this folder
 Proceed? (yes / no)
 ```
 Log `guard/ok` or `guard/skipped`.

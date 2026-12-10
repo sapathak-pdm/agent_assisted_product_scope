@@ -243,7 +243,7 @@ async function folderSave(changes){
  await patchReport(dir,`reports/${P}_${DOC.stem}_validation_status.html`,d=>Object.assign(d,{generated:gen,runs:allRuns}),warn);
  await patchReport(dir,`reports/${P}_evaluation.html`,d=>Object.assign(d,{generated:gen,runs:E.evaluationRuns(allRuns)}),warn);
  await patchReport(dir,`log/${P}_log.html`,d=>Object.assign(d,{generated:gen,events}),warn);
- await patchReport(dir,`${P}_brief.html`,d=>{d.generated=gen;d.scope=Object.assign(d.scope||{},{exists:true,summary:out.rec.summary,runs:allRuns.length,version,pending_pm_inputs:pending});
+ await patchReport(dir,`reports/${P}_brief.html`,d=>{d.generated=gen;d.scope=Object.assign(d.scope||{},{exists:true,summary:out.rec.summary,runs:allRuns.length,version,pending_pm_inputs:pending});
   d.log=Object.assign(d.log||{},{count:events.length,recent:events.slice(-12).reverse()});return d},warn);
  await patchReport(dir,`reports/${P}_${DOC.stem}_validation.html`,()=>state,warn);
  return {state,out,warn}}

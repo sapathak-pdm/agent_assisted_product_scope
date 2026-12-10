@@ -224,14 +224,13 @@ claude
 │       └── html/                      ← report templates + validation_engine.js (validation editor logic)
 └── <Project>/                         ← one folder per scope, idea or outcome (created by you)
     ├── project.json                   ← the project type, set by /pm-init
-    ├── <Project>_brief.html           ← landing page (auto-updated)
-    ├── <Project>_context_v1.md, v2 …  ← the single source of truth (latest = highest N)
+    ├── context/<Project>_context_v1.md, v2 …  ← the single source of truth (latest = highest N)
     ├── references/                    ← drop reference files here; URLs go in sources.md
     ├── value/                         ← drop value-confirmation documents here
     ├── research/                      ← versioned research outputs
     ├── validation/<Project>_scope_validation.md ← evidence-annotated document from /pm-validate (or _idea_ / _outcome_; the only file allowed here)
     ├── scopes/<Project>_scope.md      ← FINAL document in your voice from /pm-scope (or _idea.md / _outcome.md; the only file allowed here)
-    ├── reports/                       ← validation page, final page, open questions, evaluation, value reports
+    ├── reports/                       ← landing page (<Project>_brief.html), validation page, final page, open questions, evaluation, value reports
     └── log/                           ← events, validation runs, final runs, versions, PM-input queue
 ```
 
@@ -290,7 +289,7 @@ mkdir My_Product_Scope        # run inside AKAM_Projects/
 
 **What it does:**
 - Checks the folder name strictly. It never creates or renames folders.
-- Creates the structure and the first context version, `<Project>_context_v1.md`.
+- Creates the structure and the first context version, `context/<Project>_context_v1.md`.
 - Creates the lock files, the activity log and the landing page.
 
 **What it asks you:** the Snapshot fields you already know, in one message (the list below is for a scope project; idea and outcome projects ask for the fields in their own context template):
@@ -352,7 +351,7 @@ Examples:
 > *PM tip:* run `--status` first. It costs nothing, and it often tells you that the "new" document you meant to add is still sitting in your Downloads folder.
 
 ### Step 4: Review the context file (you)
-Open the latest `<Project>/<Project>_context_v<N>.md`. It's short, structured and fully cited:
+Open the latest `<Project>/context/<Project>_context_v<N>.md`. It's short, structured and fully cited:
 
 | Section | What it holds |
 |---|---|
@@ -427,7 +426,7 @@ An activity dashboard across every command: runs, steps, failures, warnings, and
 *The activity log: filter by skill, step, type, status or actor, then expand any run to see its steps.*
 
 ### Side track: `/pm-brief <Project>`
-Rebuilds and summarizes the landing page, `<Project>/<Project>_brief.html`. It shows the snapshot, versions, sources read or unread, scope %, recent activity and a **suggested next step**. It updates itself after every change, so this command is mostly for a quick status in chat.
+Rebuilds and summarizes the landing page, `<Project>/reports/<Project>_brief.html`. It shows the snapshot, versions, sources read or unread, scope %, recent activity and a **suggested next step**. It updates itself after every change, so this command is mostly for a quick status in chat.
 
 ---
 
@@ -514,7 +513,7 @@ Every export reflects the **current** file. Anything hidden is hidden only in th
 | `research-reader` | Reads the files and URLs it's given from `references/` | Read, Glob, Grep, WebFetch, Write | `research/references_research_v<N>.md` |
 | `market-researcher` | Market and competitive web research | Read, Grep, WebSearch, WebFetch, Write | `research/market_research_v<N>.md` |
 | `internet-researcher` | News, trends, incidents, thought leadership, blog angles | Read, Grep, WebSearch, WebFetch, Write | `research/internet_research_v<N>.md` |
-| `context-curator` | Merges research and PM input (answers, section rewrites and **ignored questions**) into the next context version; records a URL or file name for every source in §6 | Read, Grep, Write | `<Project>_context_v<N+1>.md` |
+| `context-curator` | Merges research and PM input (answers, section rewrites and **ignored questions**) into the next context version; records a URL or file name for every source in §6 | Read, Grep, Write | `context/<Project>_context_v<N+1>.md` |
 | `validation-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format. Ends with a `## References` list, and honors questions you ignored | Read, Write, Edit, Glob (file names in `references/` only) | `validation/<Project>_<stem>_validation.md` + a status file |
 | `scope-author` | Final step: rewrites the validated document in the PM's voice (same headings, no strength labels or gap commentary, one *Open items* section, linked citations, References). Adds no fact | Read, Write | `scopes/<Project>_<stem>.md` |
 | `value-summarizer` | Summarizes `value/` documents | Read, Glob, Write | `research/value_summary_v<N>.json` |
@@ -564,7 +563,7 @@ Each agent hands its work to the next through a file, and the toolkit records ev
 |---|---|---|---|
 | Guard | every command and agent | the folder check result (`pm.py check --run`, as a guard event) and your **yes** (logged by the skill) | `log/events.jsonl` |
 | Research | `research-reader`, `market-researcher`, `internet-researcher` | a new research version per run, and which sources were read | `research/*_v<N>.md`, `_research.lock.md`, `events.jsonl` |
-| Merge | `context-curator` | a new context version with a change log (§7) | `<Project>_context_v<N+1>.md` |
+| Merge | `context-curator` | a new context version with a change log (§7) | `context/<Project>_context_v<N+1>.md` |
 | Your edits | the validation editor | each saved section or answer as a new document version, queued for the next context | `log/validation_versions/`, `log/pm_input_pending.jsonl`, then `pm_input_applied.jsonl` |
 | Write | `validation-writer` | the document, plus a status for **every** template question (answered, partial or unanswered, with its evidence) | `validation/<Project>_<stem>_validation.md`, then `log/validation_runs.jsonl` |
 | Final | `scope-author`, `pm.py final-check`, `final-record` | the PM-voice document. `final-check` fails if it adds a number, source or heading, or keeps labels or gap notes. Saved as the next version, sealed, stale if the validation moves on | `scopes/<Project>_<stem>.md`, `log/final_versions/`, `log/final_runs.jsonl` |

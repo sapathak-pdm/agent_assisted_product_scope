@@ -163,7 +163,7 @@ def doc_cfg(project):
 def kind_spec(project, kind):
     p = ROOT / project
     return {
-        "context": (p, f"{project}_context", ".md"),
+        "context": (p / "context", f"{project}_context", ".md"),
         "references": (p / "research", "references_research", ".md"),
         "market": (p / "research", "market_research", ".md"),
         "internet": (p / "research", "internet_research", ".md"),
@@ -177,8 +177,11 @@ def kind_spec(project, kind):
 def versions(project, kind):
     folder, stem, ext = kind_spec(project, kind)
     out = []
-    if folder.is_dir():
-        rx = re.compile(re.escape(stem) + r"_v(\d+)" + re.escape(ext) + "$")
+    folders = [folder] + ([folder.parent] if kind == "context" else [])   # legacy layout: context files in the project root
+    rx = re.compile(re.escape(stem) + r"_v(\d+)" + re.escape(ext) + "$")
+    for folder in folders:
+        if not folder.is_dir():
+            continue
         for f in folder.iterdir():
             m = rx.match(f.name)
             if m:
@@ -225,7 +228,7 @@ def check_project(name, init=False):
     res["context_version"] = f"v{n}" if ctx else None
     if not init:
         if not ctx:
-            res["errors"].append(f"No {name}_context_v<N>.md found. Run /pm-init {name}.")
+            res["errors"].append(f"No context/{name}_context_v<N>.md found. Run /pm-init {name}.")
         else:
             text = ctx.read_text(encoding="utf-8")
             first = text.splitlines()[0].strip() if text else ""
@@ -781,7 +784,7 @@ def build_brief(project):
         "log": {"html": f"log/{project}_log.html", "count": len(ev), "recent": ev[-12:][::-1]},
         "files": files,
     }
-    return render("brief.html", f"{project} · Project Brief", data, d / f"{project}_brief.html")
+    return render("brief.html", f"{project} · Project Brief", data, d / "reports" / f"{project}_brief.html")
 
 
 # ---------------------------------------------------------------- scope document: HTML view, editor, versions
@@ -834,7 +837,7 @@ def validation_doc_state(project, live=None):
         "run": last["run"] if last else None, "summary": last["summary"] if last else None, "last_run": last,
         "pending_pm_inputs": len(read_jsonl(d / "log" / "pm_input_pending.jsonl")), "live": live,
         "links": {"status": f"reports/{project}_{doc_type(project)['stem']}_validation_status.html", "evaluation": f"reports/{project}_evaluation.html",
-                  "brief": f"{project}_brief.html"},
+                  "brief": f"reports/{project}_brief.html"},
     }
 
 
@@ -926,7 +929,7 @@ def serve(project, port=8765, open_browser=True):
     token, lock, cfg = secrets.token_urlsafe(24), threading.Lock(), {}
     readonly = {f"/reports/{project}_{stem}_status.html": d / "reports" / f"{project}_{stem}_status.html",
                 f"/reports/{project}_evaluation.html": d / "reports" / f"{project}_evaluation.html",
-                f"/{project}_brief.html": d / f"{project}_brief.html"}
+                f"/reports/{project}_brief.html": d / "reports" / f"{project}_brief.html"}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a):
@@ -1187,7 +1190,7 @@ def build_final_doc(project):
     data = {"project": project, "doc": doc_cfg(project), "generated": now(), "md": text, "hash": sha(text), "status": st,
             "links": {"validation": f"reports/{project}_{doc_type(project)['stem']}_validation.html",
                       "status": f"reports/{project}_{doc_type(project)['stem']}_validation_status.html",
-                      "evaluation": f"reports/{project}_evaluation.html", "brief": f"{project}_brief.html"}}
+                      "evaluation": f"reports/{project}_evaluation.html", "brief": f"reports/{project}_brief.html"}}
     return render("final_doc.html", f"{project} · {doc_type(project)['title']}", data,
                   d / "reports" / f"{project}_{doc_type(project)['stem']}.html")
 
@@ -1252,6 +1255,32 @@ def migrate_project(project):
     for hidden in (".scope_questions.json", ".scope_status_pending.json"):
         if (log / hidden).exists():
             (log / hidden).rename(log / hidden.replace(".scope_", ".validation_"))
+    # context versions: project root -> context/ ; brief: project root -> reports/
+    crx = re.compile(re.escape(f"{project}_context") + r"_v(\d+)\.md$")
+    moved = {}
+    for f in sorted(d.iterdir()):
+        if f.is_file() and crx.match(f.name) and not (d / "context" / f.name).exists():
+            (d / "context").mkdir(exist_ok=True)
+            f.rename(d / "context" / f.name)
+            moved[f.name] = f"context/{f.name}"
+    if moved:
+        done.append(f"{len(moved)} context version file(s) moved into context/")
+        if seal.exists():
+            out = []
+            for r in read_jsonl(seal):
+                r["file"] = moved.get(r["file"], r["file"])
+                out.append(json.dumps(r, ensure_ascii=False))
+            seal.write_text("\n".join(out) + "\n", encoding="utf-8")
+            done.append("seal records rewritten for the moved context files")
+    old_b = d / f"{project}_brief.html"
+    if old_b.exists():
+        rep.mkdir(exist_ok=True)
+        if not (rep / old_b.name).exists():
+            old_b.rename(rep / old_b.name)
+            done.append(f"{old_b.name} -> reports/{old_b.name}")
+        else:
+            old_b.unlink()
+            done.append(f"stale root {old_b.name} removed (reports/ copy exists)")
     return done
 
 

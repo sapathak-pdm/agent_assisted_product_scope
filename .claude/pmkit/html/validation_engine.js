@@ -394,7 +394,7 @@
     return { project: o.project, doc: o.doc || null, generated: nowIso(), exists: !!o.md, hash: o.hash, md: o.md,
       scope_version: o.version || null, in_sync: !!o.inSync, context_version: last ? last.context_version || null : null,
       run: last ? last.run : null, summary: last ? last.summary : null, last_run: last, pending_pm_inputs: o.pending || 0, live: null,
-      links: { status: `reports/${o.project}_${CFG.stem}_validation_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `${o.project}_brief.html` } };
+      links: { status: `reports/${o.project}_${CFG.stem}_validation_status.html`, evaluation: `reports/${o.project}_evaluation.html`, brief: `reports/${o.project}_brief.html` } };
   }
   function parseJsonl(text) { return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { try { return JSON.parse(l); } catch (e) { return null; } }).filter(Boolean); }
   const DATA_RE = /(<\x73cript id="data" type="application\/json">)([\s\S]*?)(<\/\x73cript>)/;

@@ -1,6 +1,6 @@
 ---
 name: pm-init
-description: Initializes a project folder that the PM has already created under AKAM_Projects/ (e.g. /pm-init My_Product_Scope --scope). The PM picks the project type with --scope (product scope document), --idea (idea brief) or --outcome (outcome proposal). Strictly verifies the folder name, records the type in <Project>/project.json, then creates the folder structure, the first context version (<Project>_context_v1.md), the lock files, the activity log, and the project brief. Never creates a project folder from a typo.
+description: Initializes a project folder that the PM has already created under AKAM_Projects/ (e.g. /pm-init My_Product_Scope --scope). The PM picks the project type with --scope (product scope document), --idea (idea brief) or --outcome (outcome proposal). Strictly verifies the folder name, records the type in <Project>/project.json, then creates the folder structure, the first context version (context/<Project>_context_v1.md), the lock files, the activity log, and the project brief. Never creates a project folder from a typo.
 argument-hint: <Project> --scope|--idea|--outcome
 ---
 
@@ -21,7 +21,7 @@ python3 .claude/pmkit/pm.py check <Project> --init
 ```
 - The folder must **already exist**, its name must match **exactly, including case**, and it must follow the naming rules: letters, digits, `_` and `-`, no spaces, and not a reserved name.
 - On failure: **STOP.** Show the errors and the `similar` suggestions, and ask the PM to re-run with the exact folder name. **Never create or rename a folder.**
-- If `<Project>_context_v<N>.md` already exists, this is a **re-init**. Tell the PM the latest version and ask whether they want to (a) only repair missing folders and files, or (b) update the Snapshot, which creates a new version. Never overwrite an existing version.
+- If `context/<Project>_context_v<N>.md` already exists, this is a **re-init**. Tell the PM the latest version and ask whether they want to (a) only repair missing folders and files, or (b) update the Snapshot, which creates a new version. Never overwrite an existing version.
 
 ## Step 1b: Project type
 1. Parse the flag from the arguments: exactly one of `--scope`, `--idea`, `--outcome`. More than one flag: stop and ask for one.
@@ -32,20 +32,19 @@ python3 .claude/pmkit/pm.py check <Project> --init
 3. **Template check:** `templates/<template>` for the chosen type must exist. If `templates/outcome-proposal-template.md` (or `idea-template.md`) is missing, **STOP** and tell the PM to supply it (the outcome template must be converted from the PDF in `templates/` to Markdown in the same style as `product-scope-template.md`). Create nothing.
 
 ## Step 2: Confirm ⏸ (pm-guard A3)
-Show the confirmation block, including **Project type: <Scope | Idea Brief | Outcome Proposal>**. "This run will: record the type in project.json, create references/, value/, research/, validation/, scopes/, reports/, log/, `<Project>_context_v1.md`, lock files, the log, and the brief." Wait for **yes**.
+Show the confirmation block, including **Project type: <Scope | Idea Brief | Outcome Proposal>**. "This run will: record the type in project.json, create references/, value/, research/, validation/, scopes/, reports/, log/, context/<Project>_context_v1.md, lock files, the log, and the brief." Wait for **yes**.
 
 ## Step 3: Create the structure
 ```
 <Project>/
 ├── project.json                 {"type": "scope|idea|outcome"} (written by pm.py set-type)
-├── <Project>_context_v1.md      from .claude/skills/pm-init/<context template of the type>
-├── <Project>_brief.html         auto-generated landing page
+├── context/                     <Project>_context_v1.md, from .claude/skills/pm-init/<context template of the type>
 ├── references/  (+ sources.md, _research.lock.md)   ← PM drops reference files here
 ├── value/       (+ _value.lock.md)                   ← PM drops value docs (VCDs etc.) here
 ├── research/                    versioned research outputs
 ├── validation/                  exactly ONE file: <Project>_<scope|idea|outcome>_validation.md (written by /pm-validate)
 ├── scopes/                      exactly ONE file: <Project>_<scope|idea|outcome>.md, the final PM-voice document (written by /pm-scope)
-├── reports/                     interactive HTML reports
+├── reports/                     interactive HTML reports, including <Project>_brief.html (auto-generated landing page)
 └── log/                         events.jsonl + <Project>_log.html
 ```
 - Create any folders that are missing. Create an empty `references/sources.md` if there isn't one.
@@ -56,7 +55,7 @@ Show the confirmation block, including **Project type: <Scope | Idea Brief | Out
 1. Ask the PM, in one message, for the Snapshot fields they know. Use the rows of the chosen context template's §1 Snapshot:
    - **scope:** product name, one-line problem, target customer or persona, **document stage (Product Brief or EC)**, document status, target release, Aha epic, owner, PM, architect, EM, PgM, and constraints.
    - **idea / outcome:** ask for exactly the fields in the §1 Snapshot of `context-template-idea.md` / `context-template-outcome.md` (e.g. name, one-line problem or outcome, target customer, owner, stage, constraints).
-2. Copy the type's context template (`context-template.md`, `context-template-idea.md` or `context-template-outcome.md`) to `<Project>/<Project>_context_v1.md`:
+2. Copy the type's context template (`context-template.md`, `context-template-idea.md` or `context-template-outcome.md`) to `<Project>/context/<Project>_context_v1.md` (create `context/` first):
    - Line 1 becomes `# PROJECT CONTEXT: <Project>`, and the Snapshot **Project folder** field becomes `<Project>`.
    - The version line becomes `_Version: v1 · Created: <now> by /pm-init · Based on: none · Research used: references –, market –, internet –_`.
    - Set the Snapshot **Project type** row (if the template has one) to the type.
@@ -69,10 +68,10 @@ First create the locks: `pm.py plan <Project> references` and `pm.py plan <Proje
 ```bash
 RUN=$(python3 .claude/pmkit/pm.py new-run init)
 python3 .claude/pmkit/pm.py log <Project> --run "$RUN" --skill pm-init --step guard --type guard --status ok --summary "Folder verified and confirmed by PM (type: <type>)"
-python3 .claude/pmkit/pm.py log <Project> --run "$RUN" --skill pm-init --step context --type version --status ok --summary "Created context v1" --file <Project>_context_v1.md
+python3 .claude/pmkit/pm.py log <Project> --run "$RUN" --skill pm-init --step context --type version --status ok --summary "Created context v1" --file context/<Project>_context_v1.md
 python3 .claude/pmkit/pm.py log <Project> --run "$RUN" --skill pm-init --step structure --type init --status ok --summary "Created folders, lock files, log and brief" --detail "<n> reference files found (not read)"
 ```
-Logging also builds `log/<Project>_log.html` and `<Project>_brief.html`.
+Logging also builds `log/<Project>_log.html` and `reports/<Project>_brief.html`.
 
 ## Step 6: Hand-off
-Report the project type and what was created, and point the PM to `<Project>/<Project>_brief.html`. Next step: `/pm-research <Project> --all`.
+Report the project type and what was created, and point the PM to `<Project>/reports/<Project>_brief.html`. Next step: `/pm-research <Project> --all`.
