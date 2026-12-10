@@ -35,7 +35,8 @@
 3. **Create your own project folder:** `mkdir My_Product_Scope`. Project folders are git-ignored, so your work stays local and never lands in the shared repo.
 4. **Initialize it:** `/project-init My_Product_Scope --scope` (or `--idea`, `--outcome`).
 5. **Add sources, then research:** drop files in `My_Product_Scope/references/`, run `/project-research My_Product_Scope --all`.
-6. **Write the document:** `/project-scope My_Product_Scope`, answer the open questions, and export to Word.
+6. **Validate the evidence:** `/project-validate My_Product_Scope`, then answer or ignore the open questions.
+7. **Write the final document in your voice:** `/project-scope My_Product_Scope`, then export to Word.
 
 The full walkthrough is in [section 8](#8-step-by-step-guide).
 
@@ -51,7 +52,7 @@ The full walkthrough is in [section 8](#8-step-by-step-guide).
 6. [Repository layout](#6-repository-layout)
 7. [The workflow at a glance](#7-the-workflow-at-a-glance)
 8. [Step-by-step guide](#8-step-by-step-guide)
-9. [The scope editor (browser)](#9-the-scope-editor-browser)
+9. [The validation editor and final page (browser)](#9-the-validation-editor-and-final-page-browser)
 10. [When to use what: a playbook](#10-when-to-use-what-a-playbook)
 11. [Reference: agents, skills, toolkit](#11-reference-agents-skills-toolkit) (includes [how changes are tracked and evaluated](#how-changes-are-tracked-and-evaluated-across-agents))
 12. [Citations, evidence strength and scoring](#12-citations-evidence-strength-and-scoring)
@@ -140,7 +141,7 @@ This matters. Claude Code loads the project's skills (`.claude/skills`), agents 
 The first time, Claude Code asks whether you trust this folder. Say yes. The workspace relies on a **PostToolUse hook** that refreshes the project landing page after any file edit. It runs only the local Python toolkit; read `.claude/settings.json` if you want to verify that.
 
 ### 4.5 Verify the installation
-In the Claude Code prompt, type `/` and confirm you see `project-init`, `project-research`, `project-scope`, `project-evaluate`, `project-value`, `project-log` and `project-brief`.
+In the Claude Code prompt, type `/` and confirm you see `project-init`, `project-research`, `project-validate`, `project-scope`, `project-evaluate`, `project-value`, `project-log` and `project-brief`.
 
 Then, in a terminal at the repository root:
 ```bash
@@ -218,7 +219,7 @@ claude
 │   ├── skills/                        ← 7 commands + 3 sub-skills + 5 rulebooks
 │   └── pmkit/
 │       ├── pm.py                      ← toolkit: checks, versions, locks, logging, report builder
-│       └── html/                      ← report templates + scope_engine.js (scope editor logic)
+│       └── html/                      ← report templates + validation_engine.js (validation editor logic)
 └── <Project>/                         ← one folder per scope, idea or outcome (created by you)
     ├── project.json                   ← the project type, set by /project-init
     ├── <Project>_brief.html           ← landing page (auto-updated)
@@ -226,9 +227,10 @@ claude
     ├── references/                    ← drop reference files here; URLs go in sources.md
     ├── value/                         ← drop value-confirmation documents here
     ├── research/                      ← versioned research outputs
-    ├── scopes/<Project>_scope.md      ← the document (or _idea.md / _outcome.md; the only file allowed in scopes/)
-    ├── reports/                       ← scope document, open questions, evaluation, value reports
-    └── log/                           ← events, scope runs, scope versions, PM-input queue
+    ├── validation/<Project>_scope_validation.md ← evidence-annotated document from /project-validate (or _idea_ / _outcome_; the only file allowed here)
+    ├── scopes/<Project>_scope.md      ← FINAL document in your voice from /project-scope (or _idea.md / _outcome.md; the only file allowed here)
+    ├── reports/                       ← validation page, final page, open questions, evaluation, value reports
+    └── log/                           ← events, validation runs, final runs, versions, PM-input queue
 ```
 
 **The framework is everything outside the project folders.** Project folders hold your work and your company's information. Section 14 covers what to commit.
@@ -239,7 +241,7 @@ claude
 
 ```
  ┌──────────────┐   ┌───────────────────┐   ┌─────────────────┐   ┌────────────────────┐
- │ /project-init│──▶│ /project-research │──▶│ /project-scope  │──▶│ /project-evaluate  │
+ │ /project-init│──▶│ /project-research │──▶│ /project-validate  │──▶│ /project-evaluate  │
  │ set up folder│   │ references·market │   │ context → scope │   │ (runs automatically)│
  │ context v1   │   │ ·internet         │   │ + open questions│   │ completion score   │
  └──────────────┘   │ → context v2, v3… │   └────────┬────────┘   └────────────────────┘
@@ -249,13 +251,14 @@ claude
                                        │ PM closes gaps:               │
                                        │  • answer in chat, or         │
                                        │  • edit + Save in the browser │
-                                       │ then re-run /project-scope    │
+                                       │ then re-run /project-validate    │
                                        └──────────────────────────────┘
 
+ Final step:  /project-validate (evidence form) ──▶ /project-scope (your voice, Word/HTML/PDF)
  Side tracks any time:  /project-value (value documents) · /project-log (activity) · /project-brief (landing page)
 ```
 
-**The loop that matters:** research → context → scope → *your answers* → context → scope. Each pass makes the document more complete and leaves a version behind.
+**The loop that matters:** research → context → validation → *your answers* → context → validation. When the validation is where you want it, run `/project-scope` for the final document. Each pass makes the document more complete and leaves a version behind.
 
 ---
 
@@ -352,20 +355,20 @@ Open the latest `<Project>/<Project>_context_v<N>.md`. It's short, structured an
 
 > *PM tip:* this is the document to read critically. If a fact in §4 is wrong, the scope will be wrong. Correct it in chat ("WHY-4: the 21x figure is per region, not global") and the curator makes a new version.
 
-### Step 5: `/project-scope <Project> [--section <group>]`
+### Step 5: `/project-validate <Project> [--section <group>]`
 > The command name is the same for every project type. It writes the project's document: the scope, the idea brief or the outcome proposal. `--section` takes that template's group headings (scope: Why, Who, What, How, When; idea: Idea, Need, Proof, Next).
 
 **What it does:**
 1. Folds in any answers you saved in the browser editor that aren't in the context yet. This creates a new context version first.
-2. The **scope-writer** agent writes `scopes/<Project>_<scope|idea|outcome>.md` in the template's exact format, using **only** the latest context. Each template question is either answered with citations, or listed in a *Needs PM input* marker for that section. The document ends with a `## References` section that lists every `[S#]`, `[M#]`, `[W#]` and `[V#]` source cited in it, once each (`[PM]` is not a source). A source gets a link in this order: a URL the context records; otherwise, for a static file in `references/`, its **file name**, linked relatively (the writer may list `references/` to match names, never to open files); otherwise it reads *(no link recorded in context)*. Links and file names are never guessed. References sit before the *Drafting notes*, which you still remove before sharing.
-3. Records a status for every question (answered / partial / unanswered), saves the next scope version in `log/scope_versions/`, and rebuilds every report.
+2. The **validation-writer** agent writes `validation/<Project>_<scope|idea|outcome>_validation.md` in the template's exact format, using **only** the latest context. Each template question is either answered with citations, or listed in a *Needs PM input* marker for that section. The document ends with a `## References` section that lists every `[S#]`, `[M#]`, `[W#]` and `[V#]` source cited in it, once each (`[PM]` is not a source). A source gets a link in this order: a URL the context records; otherwise, for a static file in `references/`, its **file name**, linked relatively (the writer may list `references/` to match names, never to open files); otherwise it reads *(no link recorded in context)*. Links and file names are never guessed. This is the evidence form, with strength labels and gaps. It is for checking, not for sharing; `/project-scope` (Step 8) writes the shareable document.
+3. Records a status for every question (answered / partial / unanswered), saves the next scope version in `log/validation_versions/`, and rebuilds every report.
 4. Shows you the required-for-stage gaps and offers two ways to close them: in chat, or in the browser editor.
 
 **Options:** `--section` limits the rewrite to one group. Use it when you've only changed evidence for that part.
 
 **Outputs:**
-- `reports/<Project>_<stem>.html` (`<stem>` = scope, idea or outcome): the document as a readable page. It has a table of contents with per-section completion, the open questions inline, an **Export** menu (Word, HTML, PDF), and editing in Chrome or Edge.
-- `reports/<Project>_<stem>_status.html`: open questions by section, plus a section-completion log across runs.
+- `reports/<Project>_<stem>_validation.html` (`<stem>` = scope, idea or outcome): the validation document as a readable page. It has a table of contents with per-section completion, the open questions inline, an **Export** menu (Word, HTML, PDF), and editing in Chrome or Edge.
+- `reports/<Project>_<stem>_validation_status.html`: open questions by section, plus a section-completion log across runs.
 - `reports/<Project>_evaluation.html`: the completion score and its trend.
 
 **Stages by project type:**
@@ -378,18 +381,28 @@ Open the latest `<Project>/<Project>_context_v<N>.md`. It's short, structured an
 
 > *PM tip:* a scope at Product Brief stage with **honest** gaps is worth more than a "complete" one full of filler. Reviewers trust a document that shows its unknowns.
 
-### Step 6: Close the gaps, then re-run `/project-scope`
+### Step 6: Close the gaps, then re-run `/project-validate`
 Two ways, and you can mix them:
 - **In chat:** reply by question ID, e.g. `WHO-2.1: Pilot with three retail customers in Q2, led by the EMEA SE team.` The curator adds each answer to a new context version, and the scope is rewritten.
-- **In the browser:** see [section 9](#9-the-scope-editor-browser). Save, then run `/project-scope <Project>` so the scope-writer rewrites the document with your input.
+- **In the browser:** see [section 9](#9-the-validation-editor-and-final-page-browser). Save, then run `/project-validate <Project>` so the validation-writer rewrites the document with your input.
 
 Repeat until the required score meets your stage gate.
 
 ### Step 7: `/project-evaluate <Project>` (automatic, also on demand)
-Reports required-for-stage and overall completion, completion by group, the top blockers and the trend across runs. It runs automatically at the end of every `/project-scope`. Run it yourself before a review, to get the numbers in chat.
+Reports required-for-stage and overall completion, completion by group, the top blockers and the trend across runs. It runs automatically at the end of every `/project-validate`. Run it yourself before a review, to get the numbers in chat.
 
 ![Scope evaluation: required and overall completion, completion by group, top blockers, and trend across runs](docs/images/scope-evaluation.png)
 *The evaluation report: required and overall completion, completion by template group, top blockers, and the trend across scope runs.*
+
+### Step 8: `/project-scope <Project> [--note "<emphasis>"]` (final step)
+> Run it after `/project-validate`. It needs a validated document; it never reads the context or research.
+
+1. The **scope-author** agent rewrites `validation/<Project>_<stem>_validation.md` in your voice (rules in `pm-voice-guide`): same template headings, plain claims instead of strength labels, no gap commentary, linked `[S#]` citations, a `## References` section, and one short **Open items** section for what is still unresolved.
+2. `pm.py final-check` enforces rewrite-only: the headings match, no *Needs PM input* or *Drafting notes*, no Strong/Moderate/Weak labels, and no new number, source or citation. It retries up to twice, then stops.
+3. `final-record` saves `log/final_versions/<Project>_<stem>_v<N>.md`, seals it and builds `reports/<Project>_<stem>.html`, a clean page with a TOC and Export (Word, HTML, PDF; Open items and References optional).
+4. If you hand-edited `scopes/<Project>_<stem>.md`, it asks before overwriting and snapshots your version first. If the validation document changes afterwards, the final page shows it as stale.
+
+**Old projects:** run `python3 .claude/pmkit/pm.py migrate <Project>` once to move the document into `validation/` and rename version files.
 
 ### Side track: `/project-value <Project> [--force ["a.pdf,b.pdf"]] [--status]`
 Summarizes the documents in `value/` into a versioned report, `reports/<Project>_value_v<N>.html`. It covers the claims, the themes, and where documents disagree.
@@ -407,15 +420,15 @@ Rebuilds and summarizes the landing page, `<Project>/<Project>_brief.html`. It s
 
 ---
 
-## 9. The scope editor (browser)
+## 9. The validation editor and final page (browser)
 
-The document page `reports/<Project>_<stem>.html` is also an editor (the examples below use a scope project; idea and outcome projects work the same way).
+There are two pages. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document. `reports/<Project>_<stem>.html` is the **final page**: a clean, read-only view of the PM-voice document from `/project-scope`, with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
 
 ![Scope editor: section list with completion badges, the next-step bar, and open-question answer boxes](docs/images/scope-editor.png)
-*The scope editor. The left rail shows completion per section, the bar at the top shows queued changes, and each section has **✎ Edit** and answer boxes for its open questions.*
+*The validation editor. The left rail shows completion per section, the bar at the top shows queued changes, and each section has **✎ Edit** and answer boxes for its open questions.*
 
 ### Edit and save (Chrome or Edge, no server)
-1. Open `reports/<Project>_scope.html` in **Chrome or Edge**. Double-clicking it is fine.
+1. Open `reports/<Project>_<stem>_validation.html` in **Chrome or Edge**. Double-clicking it is fine.
 2. Choose what to change:
    - **✎ Edit** on any section, including the header, to change its text (Markdown, with **Preview**). Under the editor, tick any open question your edit now answers.
    - **Answer boxes** under each section, for its open questions.
@@ -424,17 +437,17 @@ The document page `reports/<Project>_<stem>.html` is also an editor (the example
 
 **What Save does:**
 - Rewrites **only the sections you changed**. Everything else stays byte-for-byte identical.
-- Writes the next scope version to `log/scope_versions/<Project>_scope_v<N>.md`.
+- Writes the next version to `log/validation_versions/<Project>_<stem>_validation_v<N>.md`.
 - Updates the question statuses, and refreshes the status report, evaluation, activity log and landing page.
 - Queues your input in `log/pm_input_pending.jsonl` for the next context version.
-- Stops without writing if the file changed on disk since you opened the page (for example, after `/project-scope` ran). It then offers **↻ Reload from folder**. Your unsaved edits are kept in the browser.
+- Stops without writing if the file changed on disk since you opened the page (for example, after `/project-validate` ran). It then offers **↻ Reload from folder**. Your unsaved edits are kept in the browser.
 
-### Then let the scope-writer rewrite it
+### Then re-validate, then write the final document
 After you save, a bar at the top shows how many changes are waiting, with a **Copy command** button. Run:
 ```
-/project-scope <Project>
+/project-validate <Project>
 ```
-That folds your input into a new context version and rewrites the whole scope around it. Your section edits are kept word for word. Refresh the page afterwards. **Export › Download Word** then gives you the rewritten document.
+That folds your input into a new context version and rewrites the validation document around it. Your section edits are kept word for word. Refresh the page afterwards. When the validation reads right, run `/project-scope <Project>` to produce the final document in your voice; it carries your input through.
 
 ### Other browsers, or if you prefer a local server
 ```bash
@@ -442,10 +455,10 @@ python3 .claude/pmkit/pm.py serve <Project>
 ```
 This opens a local editor at `http://127.0.0.1:8765/`, reachable only from your machine. It has the same features. Stop it with Ctrl+C.
 
-> *PM tip:* **don't type "TBD" into an answer box.** A placeholder isn't an answer, and the next `/project-scope` treats it as still open. Leave the box empty, or write down the actual decision, even if that decision is "not applicable at this stage, because …".
+> *PM tip:* **don't type "TBD" into an answer box.** A placeholder isn't an answer, and the next `/project-validate` treats it as still open. Leave the box empty, or write down the actual decision, even if that decision is "not applicable at this stage, because …".
 
 ### Exporting
-**Export ▾** offers three formats:
+Export from the **final page** (`reports/<Project>_<stem>.html`) for a document to share. The validation editor has the same menu, for the evidence form. **Export ▾** offers three formats:
 - **Word (.doc):** open it in Word, then *Save As .docx*.
 - **HTML**
 - **Print / Save as PDF**
@@ -455,7 +468,9 @@ The **Export** menu also has these switches, which apply to Word, HTML and Print
 - **Include drafting notes** (off by default).
 - **Include evidence ratings (Strong / Moderate / Weak)** (on by default). Untick it for a clean document without the labels next to cited facts. It removes the standard forms `— *Weak*`, `— Weak-Moderate`, `(Weak)` and `(Weak-Moderate)`, and the rating word at the start of a bracket, so `(Strong, observed …)` becomes `(observed …)`. Free-text qualifiers such as `(Moderate for the cost)` stay as written, because removing them would change the sentence. The citations `[S#]` are kept. Check the downloaded file once before you share it.
 
-The export always reflects the **current** scope file. The ratings and markers are only hidden in the download; the `.md` keeps them.
+The switches above belong to the validation editor. The final page has no ratings or markers to hide; its Export offers **Include Open items** and **Include References** (both on by default).
+
+Every export reflects the **current** file. Anything hidden is hidden only in the download.
 
 ---
 
@@ -463,19 +478,20 @@ The export always reflects the **current** scope file. The ratings and markers a
 
 | Situation | Do this |
 |---|---|
-| New initiative, a handful of documents | `mkdir` → `/project-init <P> --scope\|--idea\|--outcome` → drop files in `references/` → `/project-research --all` → `/project-scope` |
-| A stakeholder sends a new document | Drop it in `references/` → `/project-research --references` → `/project-scope` |
-| A document you already used was revised | `/project-research --force "file.pdf"` → `/project-scope` |
+| New initiative, a handful of documents | `mkdir` → `/project-init <P> --scope\|--idea\|--outcome` → drop files in `references/` → `/project-research --all` → `/project-validate` → `/project-scope` |
+| A stakeholder sends a new document | Drop it in `references/` → `/project-research --references` → `/project-validate` |
+| A document you already used was revised | `/project-research --force "file.pdf"` → `/project-validate` |
 | The competitive story is thin | `/project-research --market --focus "<competitors, segments>"` |
 | You need urgency or a narrative for leadership | `/project-research --internet --focus "<threats, trends>"` |
-| You know answers the documents don't | Answer by ID in chat, or edit in the browser → `/project-scope` |
-| Only the *How* section changed | `/project-scope <P> --section How` |
+| You know answers the documents don't | Answer by ID in chat, or edit in the browser → `/project-validate` → `/project-scope` |
+| Only the *How* section changed | `/project-validate <P> --section How` → `/project-scope` |
+| The final document needs a different tone or emphasis | `/project-scope <P> --note "<instruction>"` (adds no facts) |
 | Engineering or SRE sent value-confirmation documents | Drop them in `value/` → `/project-value` |
-| Prep for a review tomorrow | `/project-evaluate` for the numbers; open the scope HTML → Export to Word |
-| "Who changed this figure, and when?" | `/project-log`, or diff two files in `log/scope_versions/` |
+| Prep for a review tomorrow | `/project-evaluate` for the numbers; run `/project-scope`, open the final page → Export to Word |
+| "Who changed this figure, and when?" | `/project-log`, or diff two files in `log/validation_versions/` |
 | Not sure what to do next | `/project-brief`: it suggests the next step |
 
-**A cadence that works:** one research pass when the project starts, one scope pass, then a short loop after each stakeholder conversation (answer → re-scope). Most scopes reach a defensible Product Brief in three to five passes.
+**A cadence that works:** one research pass when the project starts, one validation pass, then a short loop after each stakeholder conversation (answer → re-validate), and `/project-scope` when you need a document to share. Most scopes reach a defensible Product Brief in three to five passes.
 
 ---
 
@@ -488,12 +504,13 @@ The export always reflects the **current** scope file. The ratings and markers a
 | `market-researcher` | Market and competitive web research | Read, Grep, WebSearch, WebFetch, Write | `research/market_research_v<N>.md` |
 | `internet-researcher` | News, trends, incidents, thought leadership, blog angles | Read, Grep, WebSearch, WebFetch, Write | `research/internet_research_v<N>.md` |
 | `context-curator` | Merges research and PM input (answers, section rewrites and **ignored questions**) into the next context version; records a URL or file name for every source in §6 | Read, Grep, Write | `<Project>_context_v<N+1>.md` |
-| `scope-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format. Ends with a `## References` list, and honors questions you ignored | Read, Write, Edit, Glob (file names in `references/` only) | `scopes/<Project>_<stem>.md` + a status file |
+| `validation-writer` | Writes the project's document (scope, idea brief or outcome proposal) from the latest context only, in exact template format. Ends with a `## References` list, and honors questions you ignored | Read, Write, Edit, Glob (file names in `references/` only) | `validation/<Project>_<stem>_validation.md` + a status file |
+| `scope-author` | Final step: rewrites the validated document in the PM's voice (same headings, no strength labels or gap commentary, one *Open items* section, linked citations, References). Adds no fact | Read, Write | `scopes/<Project>_<stem>.md` |
 | `value-summarizer` | Summarizes `value/` documents | Read, Glob, Write | `research/value_summary_v<N>.json` |
 
 Every agent runs the project guard first. Each one writes only the exact output path it was given, and never overwrites a versioned file.
 
-**What the `scope-writer` does with the latest changes**
+**What the `validation-writer` does with the latest changes**
 - **References, in this order:** a URL the context records; otherwise, for a static file, its **file name** linked as `../references/<file>` (it may `Glob` `references/` to match names, and never opens the files); otherwise *(no link recorded in context)*. It never invents a URL or file name.
 - **Linkable citations:** inline citations stay plain `[S#]` tags, and every References entry starts with the bare tag. The document page turns each `[S14]` into a link to its entry, and the exports keep the links.
 - **Ignored questions:** if the context records that you ignored a question, the writer leaves it out of the *Needs PM input* marker, writes no answer, reports status `ignored` (left out of the score) and keeps a one-line *Ignored by the PM* record in the section.
@@ -508,7 +525,7 @@ Every agent runs the project guard first. Each one writes only the exact output 
 ### Skills (`.claude/skills/`)
 | Type | Skills |
 |---|---|
-| **Commands** (you type them) | `project-init` · `project-research` · `project-scope` · `project-evaluate` · `project-value` · `project-log` · `project-brief` |
+| **Commands** (you type them) | `project-init` · `project-research` · `project-validate` · `project-evaluate` · `project-value` · `project-log` · `project-brief` |
 | **Sub-skills** (used by `/project-research`) | `research-references` · `research-market` · `research-internet` |
 | **Rulebooks** (loaded by agents) | `project-guard` (safety checks) · `research-rules` (tags, strength, versioning) · `scope-template-guide` · `idea-template-guide` · `outcome-template-guide` (what good looks like per section, one per project type) |
 
@@ -524,9 +541,9 @@ The skills call it for you. These are the commands you may want yourself:
 | `type <P>` | The project's type, template, guide skill and document path (JSON) |
 | `set-type <P> scope\|idea\|outcome` | Record the type in `project.json` (`/project-init` does this for you; it can't change later) |
 | `questions [<P>] [--type T] [--json]` | The question index parsed from the template (stable IDs such as `WHY-1.1`, `IDEA-1.1`) |
-| `pm-queue <P>` | Answers saved in the editor that are waiting for the next `/project-scope` |
-| `serve <P> [--port 8765]` | The optional local scope editor server |
-| `build <P> log\|brief\|scope\|scope-doc\|evaluate\|value\|all` | Rebuild reports from the files |
+| `pm-queue <P>` | Answers saved in the editor that are waiting for the next `/project-validate` |
+| `serve <P> [--port 8765]` | The optional local validation editor server |
+| `build <P> log\|brief\|scope\|validation-doc\|evaluate\|value\|all` | Rebuild reports from the files |
 
 ### How changes are tracked and evaluated across agents
 
@@ -537,24 +554,25 @@ Each agent hands its work to the next through a file, and the toolkit records ev
 | Guard | every command and agent | the folder check result (`pm.py check --run`, as a guard event) and your **yes** (logged by the skill) | `log/events.jsonl` |
 | Research | `research-reader`, `market-researcher`, `internet-researcher` | a new research version per run, and which sources were read | `research/*_v<N>.md`, `_research.lock.md`, `events.jsonl` |
 | Merge | `context-curator` | a new context version with a change log (§7) | `<Project>_context_v<N+1>.md` |
-| Your edits | the scope editor | each saved section or answer as a new document version, queued for the next context | `log/scope_versions/`, `log/pm_input_pending.jsonl`, then `pm_input_applied.jsonl` |
-| Write | `scope-writer` | the document, plus a status for **every** template question (answered, partial or unanswered, with its evidence) | `scopes/<Project>_<stem>.md`, then `log/scope_runs.jsonl` |
-| Check | `pm.py scope-record` | matches the writer's status file to the template's question index (unknown or missing IDs become warnings; an invalid status counts as unanswered). Then **cross-checks the evidence**: a question marked answered or partial with no evidence, evidence tags the document never cites, or tags missing from the context's source inventory become warnings. Then runs the **integrity check** on versioned files and seals the new ones. Saves the next document version | `log/scope_versions/<Project>_<stem>_v<N>.md`, `log/versions.sha256.jsonl` |
-| Evaluate | `pm.py` (called by `scope-record` and by every editor save; `/project-evaluate` shows it on demand) | required and overall completion, completion by group, blockers and the trend across runs, computed from `scope_runs.jsonl` | `reports/<Project>_evaluation.html` |
-| Report | `pm.py` and the `PostToolUse` hook | `scope-record`, `pm.py log` and editor saves rebuild the status, log and evaluation pages. The hook runs only after Claude's Write and Edit tool calls and refreshes the brief, plus the document page when the project's document file is edited | `<Project>_brief.html`, `log/<Project>_log.html`, `reports/` |
+| Your edits | the validation editor | each saved section or answer as a new document version, queued for the next context | `log/validation_versions/`, `log/pm_input_pending.jsonl`, then `pm_input_applied.jsonl` |
+| Write | `validation-writer` | the document, plus a status for **every** template question (answered, partial or unanswered, with its evidence) | `validation/<Project>_<stem>_validation.md`, then `log/validation_runs.jsonl` |
+| Final | `scope-author`, `pm.py final-check`, `final-record` | the PM-voice document. `final-check` fails if it adds a number, source or heading, or keeps labels or gap notes. Saved as the next version, sealed, stale if the validation moves on | `scopes/<Project>_<stem>.md`, `log/final_versions/`, `log/final_runs.jsonl` |
+| Check | `pm.py validate-record` | matches the writer's status file to the template's question index (unknown or missing IDs become warnings; an invalid status counts as unanswered). Then **cross-checks the evidence**: a question marked answered or partial with no evidence, evidence tags the document never cites, or tags missing from the context's source inventory become warnings. Then runs the **integrity check** on versioned files and seals the new ones. Saves the next document version | `log/validation_versions/<Project>_<stem>_validation_v<N>.md`, `log/versions.sha256.jsonl` |
+| Evaluate | `pm.py` (called by `validate-record` and by every editor save; `/project-evaluate` shows it on demand) | required and overall completion, completion by group, blockers and the trend across runs, computed from `validation_runs.jsonl` | `reports/<Project>_evaluation.html` |
+| Report | `pm.py` and the `PostToolUse` hook | `validate-record`, `pm.py log` and editor saves rebuild the status, log and evaluation pages. The hook runs only after Claude's Write and Edit tool calls and refreshes the brief, plus the document page when the project's document file is edited | `<Project>_brief.html`, `log/<Project>_log.html`, `reports/` |
 
-**Tracking a change end to end:** open the log (`/project-log`) to see who ran what and when, diff two files in `log/scope_versions/` to see what changed in the document, and compare two `_context_v<N>.md` files to see which evidence caused it.
+**Tracking a change end to end:** open the log (`/project-log`) to see who ran what and when, diff two files in `log/validation_versions/` to see what changed in the document, and compare two `_context_v<N>.md` files to see which evidence caused it.
 
 **Your edits are backed up as you work.**
 - Every save in the editor writes a new numbered version. The previous one is never edited or deleted.
-- Your answers are queued in `pm_input_pending.jsonl` until the next `/project-scope` folds them into a context version, so a regeneration can't drop them.
+- Your answers are queued in `pm_input_pending.jsonl` until the next `/project-validate` folds them into a context version, so a regeneration can't drop them.
 - If the file changed on disk after you opened the page, Save stops and offers **Reload from folder**. Your unsaved drafts stay in the browser.
 - Context and research files are never overwritten either, so every earlier state can be restored by copying it forward.
 
 **What is checked, and what is not.**
-- The completion score comes from the `scope-writer`'s own per-question statuses. The toolkit checks them mechanically (IDs, evidence tags against the document and the source inventory), but it does not judge whether an answer is *good*. A human review of the answered questions is still the real test.
+- The completion score comes from the `validation-writer`'s own per-question statuses. The toolkit checks them mechanically (IDs, evidence tags against the document and the source inventory), but it does not judge whether an answer is *good*. A human review of the answered questions is still the real test.
 - Context and research files are never overwritten by convention (agents write only to `pm.py next` paths). `pm.py verify` now **detects** a change, deletion or numbering gap, because every version is hashed once when first seen. It cannot prevent one.
-- A version is saved at `scope-record`, at an editor save, or the first time the document page is built. A hand edit to the document made outside the editor is not captured until the next run. If the log shows findings, fix them before sealing again: a run that finds integrity issues does not seal.
+- A version is saved at `validate-record`, at an editor save, or the first time the document page is built. A hand edit to the document made outside the editor is not captured until the next run. If the log shows findings, fix them before sealing again: a run that finds integrity issues does not seal.
 - Guard and "yes" events are written by the skills. A skill that skips the log step leaves no record, so check `/project-log` after a run.
 
 > **Know the limit.** These are local version files, not an off-machine backup. Project folders are git-ignored by design, so back up your project folder yourself (a private repository, your company's sync, or Time Machine).
@@ -588,7 +606,7 @@ Each agent hands its work to the next through a file, and the toolkit records ev
 | The templates | `templates/product-scope-template.md` (scope), `idea-template.md`, `outcome-proposal-template.md` | Keep the `# Group` and `## Section` headings. In the scope template keep `# Why/Who/What/How/When`; the other types take their groups from the `# ` headings after the title. `[PB]`/`[EC]` tags set stage requirements, and the *italic* guidance lines become the questions. After changing one, run `pm.py questions --type <scope\|idea\|outcome>` and check the IDs |
 | What "good" looks like per section | `.claude/skills/scope-template-guide/`, `idea-template-guide/`, `outcome-template-guide/` (`SKILL.md`) | Add your org's review expectations here. |
 | Research behavior | `.claude/skills/research-rules/SKILL.md`, `.claude/agents/*-researcher.md` | e.g. preferred analyst sources, regions |
-| Report look and feel | `.claude/pmkit/html/` | Plain HTML, CSS and JS. Scope-editor logic is in `scope_engine.js` |
+| Report look and feel | `.claude/pmkit/html/` | Plain HTML, CSS and JS. Scope-editor logic is in `validation_engine.js` |
 
 > Changing the template changes the question IDs. Existing projects keep their history, but finish in-flight scopes before you restructure the template.
 
@@ -636,12 +654,13 @@ This repository is meant to be shared. **The framework is safe to share inside y
 | "No folder named exactly …" | The name doesn't match exactly (case, spaces, a trailing comma). Use the folder name exactly as `ls` shows it |
 | Scope page is read-only | You're not in Chrome or Edge. Switch browsers, or run `pm.py serve <P>` |
 | Save says "choose the project folder named …" | You picked `AKAM_Projects` or a subfolder. Pick the project folder itself |
-| Save says the scope changed since the page loaded | `/project-scope` (or another save) ran. Click **↻ Reload from folder**; your edits are kept |
-| The download doesn't show my latest edits | Refresh the page after `/project-scope` finishes. The export uses the current scope file |
+| `/project-scope` stops with "hand-edited" | You edited `scopes/<Project>_<stem>.md` after the last run. It asks before overwriting and snapshots your version first |
+| Save says the scope changed since the page loaded | `/project-validate` (or another save) ran. Click **↻ Reload from folder**; your edits are kept |
+| The download doesn't show my latest edits | Refresh the page after `/project-validate` finishes. The export uses the current scope file |
 | `/project-research` stops with "nothing to read" | `references/` is empty and `sources.md` has no URLs. Add sources, or run `--market --internet --focus "<text>"` (see Step 3) |
-| References show *(no link recorded in context)* | The context's source inventory (§6) holds titles but no URLs for those sources, and they aren't files in `references/`. (Static files show their file name instead.) Record URLs in `sources.md` or the research, re-run `/project-research`, then `/project-scope`. A link is never invented |
+| References show *(no link recorded in context)* | The context's source inventory (§6) holds titles but no URLs for those sources, and they aren't files in `references/`. (Static files show their file name instead.) Record URLs in `sources.md` or the research, re-run `/project-research`, then `/project-validate`. A link is never invented |
 | Market or internet research fails | Web tools are disabled by your org's managed settings. Ask your admin, or use `--references` only |
-| Completion % dropped after a rewrite | Placeholder answers ("TBD") were counted in the editor but not by the scope-writer. Answer those questions properly |
+| Completion % dropped after a rewrite | Placeholder answers ("TBD") were counted in the editor but not by the validation-writer. Answer those questions properly |
 | Brief or log page looks stale | `python3 .claude/pmkit/pm.py build <P> all` (the hook only refreshes after Claude's own file edits) |
 | A run warns "changed after it was sealed", "deleted" or "missing from the numbering" | A versioned file was edited, removed or skipped outside the tools. Run `pm.py verify <P>`. Restore the file from your own backup, or, if the edit was intended, run `pm.py verify <P> --accept` to record the edited content as the new seal (deleted files and numbering gaps stay reported). Prefer a new `_v<N+1>` over editing an old version |
 | `python3: command not found` | Install Python 3.9+ and make sure `python3` is on your PATH |
