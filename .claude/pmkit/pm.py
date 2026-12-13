@@ -36,6 +36,9 @@ Final document (PM voice, /pm-scope)
                                         labels, new numbers, new or unlinked sources (exit 1 on errors)
   final-snapshot <Project>              save the current final document as a version (before overwriting a hand edit)
   final-edit-record <Project>           save the PM's edits to the final document as the next final version (no fact check; sources unchanged)
+  final-import <Project> [--from N] [--dry-run]
+                                        diff the hand-edited final (or saved version N) against the last generated final version and
+                                        queue each changed section as a section-edit in log/pm_input_pending.jsonl (next /pm-validate folds it in)
   final-record <Project> --run <RUN>    final-check, then version, seal, log/final_runs.jsonl, rebuild the final page and brief
 Logging & reports
   new-run <tag>
@@ -1220,10 +1223,113 @@ def record_final_edit(project, run=None, source="editor", base_hash=None):
                  "status": "ok", "actor": "pm", "summary": f"PM edited the final document: saved as final v{rec['final_version']}",
                  "details": [f"Source: {source}", f"Still based on validation v{rec['validation_version']}, context {rec['context_version']}"],
                  "files": [f"scopes/{fp.name}"]})
+    try:   # the edit also becomes queued PM input, so the next /pm-validate keeps it; this refreshes every report
+        imp = import_final_edits(project)
+    except ValueError:
+        imp = {"queued": [], "skipped": []}
     build_log(project)
     build_final_doc(project)
     build_brief(project)
-    return {"recorded": True, **rec}
+    return {"recorded": True, **rec, "queued_pm_input": [q["id"] for q in imp["queued"]]}
+
+
+def _final_sections(text):
+    """Split a final document into {heading: body}. The header table (between the title and the first group heading) is keyed 'HDR'."""
+    out, cur, buf, titled = {}, "HDR", [], False
+    for line in text.splitlines():
+        if line.startswith("# "):
+            if not titled:
+                titled = True            # document title
+                continue
+            out[cur] = "\n".join(buf).strip()
+            cur, buf = None, []          # group heading (# Why, # Who, ...)
+            continue
+        m = re.match(r"^## (.+?)\s*$", line)
+        if m:
+            if cur is not None:
+                out[cur] = "\n".join(buf).strip()
+            cur, buf = m.group(1), []
+            continue
+        buf.append(line)
+    if cur is not None:
+        out[cur] = "\n".join(buf).strip()
+    return out
+
+
+def import_final_edits(project, from_version=None, dry_run=False):
+    """Queue the sections the PM changed in the final document as section-edit items in log/pm_input_pending.jsonl.
+    Compares the final document (or saved final version --from N) with the last GENERATED final version before it."""
+    d = require(project)
+    t = doc_type(project)
+    fp = final_path(project)
+    vers = dict(versions(project, "final-ver"))
+    gen = sorted({r.get("final_version") for r in final_runs(project) if not r.get("source") and r.get("final_version")})
+    if from_version is not None:
+        if from_version not in vers:
+            raise ValueError(f"No saved final version v{from_version}.")
+        target, target_label = vers[from_version].read_text(encoding="utf-8"), f"v{from_version}"
+        cands = [g for g in gen if g < from_version and g in vers]
+    else:
+        if not fp.exists():
+            raise ValueError("No final document yet. Run /pm-scope first.")
+        target, target_label = fp.read_text(encoding="utf-8"), "current file"
+        cands = [g for g in gen if g in vers]
+    if not cands:
+        raise ValueError("No generated final version to compare against.")
+    base_n = cands[-1]
+    base = vers[base_n].read_text(encoding="utf-8")
+    bsec, tsec = _final_sections(base), _final_sections(target)
+    by_name = {}
+    for sec in questions(project_type(project)):
+        by_name[sec["name"].strip().lower()] = sec
+    run = f"R-{dt.datetime.now():%Y%m%d-%H%M%S}-final-import"
+    vn = latest(project, "val-ver")[0]
+    pend_path = d / "log" / "pm_input_pending.jsonl"
+    seen = {(r.get("id"), r.get("answer")) for f in ("pm_input_pending.jsonl", "pm_input_applied.jsonl") for r in read_jsonl(d / "log" / f)}
+    queued, skipped = [], []
+    for key, new in tsec.items():
+        old = bsec.get(key)
+        if old is not None and old.strip() == new.strip():
+            continue
+        if key in ("Open items", "References"):
+            skipped.append({"section": key, "reason": "not a template section"})
+            continue
+        sec = questions_header(t) if key == "HDR" else by_name.get(key.strip().lower())
+        if not sec:
+            skipped.append({"section": key, "reason": "not a template section"})
+            continue
+        if not new.strip():
+            skipped.append({"section": key, "reason": "now empty; nothing to queue"})
+            continue
+        if (sec["id"], new) in seen:
+            skipped.append({"section": key, "reason": "already queued or applied"})
+            continue
+        queued.append({"ts": now(), "run": run, "kind": "section-edit", "id": sec["id"],
+                       "section": f"{sec['id']} · {sec['group']} › {sec['name']}",
+                       "question": "PM rewrote this section of the final document. Treat the text as PM input; keep its citations.",
+                       "answer": new, "answers_questions": [], "scope_version": vn, "source": "final-import"})
+    if queued and not dry_run:
+        ids = {q["id"] for q in queued}
+        keep = [r for r in read_jsonl(pend_path) if not (r.get("source") == "final-import" and r.get("id") in ids)]   # a newer edit replaces an older queued one
+        if pend_path.exists():
+            pend_path.unlink()
+        for it in keep + queued:
+            append_jsonl(pend_path, it)
+        append_jsonl(events_path(project), {"ts": now(), "run": run, "skill": "pm-scope", "step": "final-import", "type": "decision",
+                     "status": "ok", "actor": "PM", "summary": f"Queued {len(queued)} edited final section(s) as PM input",
+                     "details": [f"{q['id']}" for q in queued] + [f"Compared {target_label} with generated final v{base_n}"],
+                     "files": [f"scopes/{fp.name}"]})
+        build_log(project)
+        if validation_path(project).exists():
+            build_validation_status(project); build_evaluate(project); build_validation_doc(project)
+        build_final_doc(project); build_brief(project)
+    return {"queued": [{"id": q["id"], "section": q["section"], "chars": len(q["answer"])} for q in queued],
+            "skipped": skipped, "compared": f"{target_label} vs generated final v{base_n}", "dry_run": dry_run,
+            "next": "Run /pm-validate to fold these into the next context version, then /pm-scope." if queued else None}
+
+
+def questions_header(t):
+    return {"id": "HDR-1", "group": "Header", "name": "Document header"}
 
 
 def commit_final_edit(project, body):
@@ -1397,6 +1503,8 @@ def main():
     a = sp.add_parser("final-snapshot"); a.add_argument("project")
     a = sp.add_parser("final-check"); a.add_argument("project")
     a = sp.add_parser("final-edit-record"); a.add_argument("project")
+    a = sp.add_parser("final-import"); a.add_argument("project"); a.add_argument("--from", dest="from_version", type=int, default=None)
+    a.add_argument("--dry-run", action="store_true")
     a = sp.add_parser("final-record"); a.add_argument("project"); a.add_argument("--run", required=True)
     a = sp.add_parser("migrate"); a.add_argument("project")
     a = sp.add_parser("pm-queue"); a.add_argument("project"); a.add_argument("--json", action="store_true")
@@ -1491,6 +1599,13 @@ def main():
         require(a.project)
         try:
             r = record_final_edit(a.project, source="hand edit")
+        except ValueError as e:
+            die(str(e))
+        print(json.dumps(r, indent=2, ensure_ascii=False))
+    elif a.cmd == "final-import":
+        require(a.project)
+        try:
+            r = import_final_edits(a.project, a.from_version, a.dry_run)
         except ValueError as e:
             die(str(e))
         print(json.dumps(r, indent=2, ensure_ascii=False))

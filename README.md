@@ -270,6 +270,15 @@ claude
 
 **The loop that matters:** research → context → validation → *your answers* → context → validation. When the validation is where you want it (not necessarily 100%; remaining gaps become *Open items*), run `/pm-scope` for the final document. `/pm-scope` always comes last. Each pass makes the document more complete and leaves a version behind.
 
+**Natural edits to the final scope keep the flow intact.** You can edit the final page (or `scopes/<P>_<stem>.md`) whenever you like. Each save creates the next final version and **queues the sections you changed as PM input** (`pm.py final-import`), then refreshes every report. The next `/pm-validate` folds those sections into a new context version, and the next `/pm-scope` keeps them. The order never changes: research → validate → scope. The final document still never adds a fact on its own; your edits enter through the validation side as `[PM]` input.
+
+```
+ edit the final page ──▶ next final version + queued PM input + reports refreshed
+                                        │
+                                        ▼
+        /pm-validate (folds queue into context v<N+1>) ──▶ /pm-scope (keeps your text)
+```
+
 ---
 
 ## 8. Step-by-step guide
@@ -410,9 +419,10 @@ Reports required-for-stage and overall completion, completion by group, the top 
 1. The **scope-author** agent rewrites `validation/<Project>_<stem>_validation.md` in your voice (rules in `pm-voice-guide`): same template headings, plain claims instead of strength labels, no gap commentary, linked `[S#]` citations, a `## References` section, and one short **Open items** section for what is still unresolved.
 2. `pm.py final-check` enforces rewrite-only: the headings match, no *Needs PM input* or *Drafting notes*, no Strong/Moderate/Weak labels, and no new number, source or citation. It retries up to twice, then stops.
 3. `final-record` saves `log/final_versions/<Project>_<stem>_v<N>.md`, seals it and builds `reports/<Project>_<stem>.html`, a clean page with a TOC and Export (Word, HTML, PDF; Open items and References optional).
-4. If you hand-edited `scopes/<Project>_<stem>.md`, it asks before overwriting and snapshots your version first. If the validation document changes afterwards, the final page shows it as stale.
+4. If you hand-edited `scopes/<Project>_<stem>.md`, it asks before overwriting. On yes it first runs `pm.py final-import` (queues your edited sections as PM input, so nothing is lost) and then snapshots your version. The new draft reads only the validation document, so your queued text reaches it after the next `/pm-validate`. If the validation document changes afterwards, the final page shows it as stale.
+   - **Nothing is dropped.** Blank header rows and unanswered fields stay in the final document as `TBD` (or as open), and are listed in *Open items*.
 5. **Naming:** the validated document is the *Idea Brief* (or *Scope*, *Outcome Proposal*). The final document is titled just **Idea** (or **Scope**, **Outcome**), so the two files never share a name.
-6. **The final page is editable.** Click **✎ Edit** on any section and **Save**. Each save rewrites `scopes/<Project>_<stem>.md` and creates the next version in `log/final_versions/`, just like a save in the validation editor. Your edits keep the validation and context versions the document was written from, and are not fact-checked.
+6. **The final page is editable.** Click **✎ Edit** on any section and **Save**. Each save rewrites `scopes/<Project>_<stem>.md` and creates the next version in `log/final_versions/`, just like a save in the validation editor. Your edits keep the validation and context versions the document was written from, and are not fact-checked. **Each save also queues the changed sections as PM input** (`section-edit` in `log/pm_input_pending.jsonl`) and refreshes the final page, validation page, status report, evaluation, log and brief. Run `/pm-validate` next to fold them into the context, then `/pm-scope`; your text is kept.
 
 ![Final page: table of contents, header table, linked citations and the Export menu](docs/images/final-page.png)
 *The final page (shown for an idea; the title says "Idea", not "Idea Brief", which is the validated document). Each section has **✎ Edit**, and **Save** creates the next final version. Citations link to the References section, and **Export** produces Word, HTML or PDF.*
@@ -437,7 +447,7 @@ Rebuilds and summarizes the landing page, `<Project>/reports/<Project>_brief.htm
 
 ## 9. The validation editor and final page (browser)
 
-There are two pages, one for each stage. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document; you use it during `/pm-validate` (Steps 5 and 6). `reports/<Project>_<stem>.html` is the **final page**, produced last by `/pm-scope` (Step 8): a clean, editable view of the PM-voice document from `/pm-scope` (✎ Edit a section, then Save: it creates the next final version), with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
+There are two pages, one for each stage. `reports/<Project>_<stem>_validation.html` is the **editor** for the evidence-annotated validation document; you use it during `/pm-validate` (Steps 5 and 6). `reports/<Project>_<stem>.html` is the **final page**, produced last by `/pm-scope` (Step 8): a clean, editable view of the PM-voice document from `/pm-scope` (✎ Edit a section, then Save: it creates the next final version and queues your changes as PM input), with Export (see the end of this section). The examples below use a scope project; idea and outcome projects work the same way.
 
 ![Scope editor: section list with completion badges, the next-step bar, and open-question answer boxes](docs/images/scope-editor.png)
 *The validation editor. The left rail shows completion per section, the bar at the top shows queued changes, and each section has **✎ Edit** and answer boxes for its open questions.*
@@ -525,6 +535,16 @@ Every export reflects the **current** file. Anything hidden is hidden only in th
 
 Every agent runs the project guard first. Each one writes only the exact output path it was given, and never overwrites a versioned file.
 
+**Who hands what to whom**
+| Run | Agent sequence |
+|---|---|
+| `/pm-research` | research-reader / market-researcher / internet-researcher (in parallel if several) → context-curator (next context) |
+| `/pm-validate` | context-curator (only if the editor queued PM input, including final-page edits) → validation-writer → `validate-record` (score, reports) |
+| `/pm-scope` | `final-import` (if you hand-edited) → scope-author → `final-check` (up to two retries) → `final-record` (version, final page) |
+| `/pm-value` | value-summarizer |
+
+The scope-author reads only the validation document; the validation-writer reads only the latest context. Edits you make anywhere reach later drafts only through the queue, the context and the validation document.
+
 **What the `validation-writer` does with the latest changes**
 - **References, in this order:** a URL the context records; otherwise, for a static file, its **file name** linked as `../references/<file>` (it may `Glob` `references/` to match names, and never opens the files); otherwise *(no link recorded in context)*. It never invents a URL or file name.
 - **Linkable citations:** inline citations stay plain `[S#]` tags, and every References entry starts with the bare tag. The document page turns each `[S14]` into a link to its entry, and the exports keep the links.
@@ -540,9 +560,9 @@ Every agent runs the project guard first. Each one writes only the exact output 
 ### Skills (`.claude/skills/`)
 | Type | Skills |
 |---|---|
-| **Commands** (you type them) | `pm-init` · `pm-research` · `pm-validate` · `pm-evaluate` · `pm-value` · `pm-log` · `pm-brief` |
+| **Commands** (you type them) | `pm-init` · `pm-research` · `pm-validate` · `pm-scope` · `pm-evaluate` · `pm-value` · `pm-log` · `pm-brief` |
 | **Sub-skills** (used by `/pm-research`) | `research-references` · `research-market` · `research-internet` |
-| **Rulebooks** (loaded by agents) | `pm-guard` (safety checks) · `research-rules` (tags, strength, versioning) · `scope-template-guide` · `idea-template-guide` · `outcome-template-guide` (what good looks like per section, one per project type) |
+| **Rulebooks** (loaded by agents) | `pm-guard` (safety checks) · `research-rules` (tags, strength, versioning) · `scope-template-guide` · `idea-template-guide` · `outcome-template-guide` (what good looks like per section, one per project type) · `pm-voice-guide` (final document voice; keeps blank rows as `TBD`) |
 
 ### Toolkit (`python3 .claude/pmkit/pm.py …`)
 The skills call it for you. These are the commands you may want yourself:
@@ -558,7 +578,11 @@ The skills call it for you. These are the commands you may want yourself:
 | `questions [<P>] [--type T] [--json]` | The question index parsed from the template (stable IDs such as `WHY-1.1`, `IDEA-1.1`) |
 | `pm-queue <P>` | Answers saved in the editor that are waiting for the next `/pm-validate` |
 | `serve <P> [--port 8765]` | The optional local editor server: validation editor at `/`, editable final page at `/final` |
-| `final-edit-record <P>` | Save the current `scopes/<P>_<stem>.md` (edited by hand) as the next final version; sources unchanged, no fact check |
+| `final-status <P>` | Can `/pm-scope` run? Validation and context versions, hand edits, stale flag (JSON) |
+| `final-check <P>` | Guard on the final document against the validated document (headings, labels, new numbers or sources); exit 1 on errors |
+| `final-snapshot <P>` | Save the current final document as a version before it is overwritten |
+| `final-edit-record <P>` | Save the current `scopes/<P>_<stem>.md` (edited by hand) as the next final version; sources unchanged, no fact check. Also queues the changed sections as PM input and refreshes all reports |
+| `final-import <P> [--from N] [--dry-run]` | Diff the hand-edited final (or saved version N) against the last generated final version and queue each changed section as a `section-edit` in `log/pm_input_pending.jsonl`; the next `/pm-validate` folds it in |
 | `build <P> log\|brief\|scope\|validation-doc\|evaluate\|value\|all` | Rebuild reports from the files |
 
 ### How changes are tracked and evaluated across agents
