@@ -1149,16 +1149,39 @@ def final_status(project):
         reasons.append(f"The validation document was built from context {last.get('context_version')}, but the latest is v{ctx_now}. Run /pm-validate first.")
     elif vsnap and vsnap.read_text(encoding="utf-8") != vtext:
         reasons.append("The validation document was edited by hand after its last saved version. Run /pm-validate or save it in the editor first.")
+    # Discrepancies the PM should see before /pm-scope. "hard" ones are also in `reasons` (can_run is false);
+    # "soft" ones warn: the final can still be written, but it may miss newer input.
+    disc = [{"kind": "validation", "severity": "hard", "detail": r} for r in reasons]
+    try:
+        integ = verify_versions(project, seal=False)
+        if integ.get("issues"):
+            msg = f"Version integrity: {len(integ['issues'])} issue(s) in sealed context, research or validation files. Run pm.py verify {project}."
+            reasons.append(msg)
+            disc.append({"kind": "integrity", "severity": "hard", "detail": msg})
+    except Exception:
+        pass
+    pend = len(read_jsonl(d / "log" / "pm_input_pending.jsonl"))
+    if pend:
+        disc.append({"kind": "pending-input", "severity": "soft",
+                     "detail": f"{pend} PM input item(s) saved but not yet in the context (answers, editor edits or final-page edits). /pm-validate folds them in; this final would not contain them."})
+    try:
+        unread = plan(project, "references").get("to_read", [])
+    except Exception:
+        unread = []
+    if unread:
+        disc.append({"kind": "unread-references", "severity": "soft",
+                     "detail": f"{len(unread)} reference file(s) or URL(s) not yet read: {', '.join(map(str, unread[:5]))}. Run /pm-research first if they matter."})
     return {
         "validation": {"exists": vp.exists(), "version": vn or None, "context_version": last.get("context_version") if last else None,
-                       "summary": last.get("summary") if last else None},
+                       "summary": last.get("summary") if last else None, "last_run_ts": last.get("ts") if last else None,
+                       "last_run_source": last.get("source", "pm-validate") if last else None},
         "context_latest": f"v{ctx_now}" if ctx else None,
         "final": {"exists": fp.exists(), "version": fn or None,
                   "hand_edited": bool(fsnap) and ftext is not None and fsnap.read_text(encoding="utf-8") != ftext,
                   "validation_version_used": lastf.get("validation_version") if lastf else None,
                   "context_version_used": lastf.get("context_version") if lastf else None,
                   "stale": bool(lastf) and (lastf.get("validation_version") != (vn or None) or lastf.get("context_version") != (last.get("context_version") if last else None))},
-        "can_run": not reasons, "reasons": reasons,
+        "can_run": not reasons, "reasons": reasons, "discrepancies": disc,
     }
 
 

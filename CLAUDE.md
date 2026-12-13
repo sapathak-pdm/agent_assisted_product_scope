@@ -39,7 +39,7 @@ AKAM_Projects/
 | `/pm-log <P>` | activity dashboard across all skills, with filters |
 | `/pm-brief <P>` | rebuilds and summarizes the landing page (no logging) |
 
-**Order:** `/pm-research` → `/pm-validate` (repeat as needed) → `/pm-scope` last. `/pm-scope` does not require 100% completion: the PM decides when the validation is good enough, and unresolved questions appear in the final document's *Open items* section.
+**Order:** `/pm-research` → `/pm-validate` (repeat as needed) → `/pm-scope` last. `/pm-validate` always ends by asking whether to run `/pm-scope`; `/pm-scope` first checks the validation (hard discrepancies block it, soft ones warn) and offers to run `/pm-validate`. `/pm-scope` does not require 100% completion: the PM decides when the validation is good enough, and unresolved questions appear in the final document's *Open items* section.
 
 ## Non-negotiable rules
 1. **Project guard first** (`pm-guard`): strict name and context checks, then the PM's **yes**, before any read or write. A wrong name means STOP: never guess or create folders.

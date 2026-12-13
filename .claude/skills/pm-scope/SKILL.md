@@ -23,7 +23,11 @@ argument-hint: <Project> [--note "<text>"]
 `RUN=$(python3 .claude/pmkit/pm.py new-run scope)`, then `pm.py check <Project> --run "$RUN" --skill pm-scope`. On failure, stop.
 
 ## Step 1: Prerequisites
-- Run `pm.py final-status <Project>`. If `can_run` is false, **stop** and show `reasons` (usually: run `/pm-validate <Project>` first). Never write a final document from an out-of-date or missing validation document.
+- **Validation gate.** Run `pm.py final-status <Project>`. Do not ask the PM whether `/pm-validate` was run: read it from the files and state it: "Last validation: v<validation.version> from context <validation.context_version> (<last_run_ts>), required <x>%; latest context is <context_latest>." Then check `discrepancies`:
+  - **hard** (also in `reasons`, `can_run` is false): no validation document, validation built from an older context than the latest, validation edited by hand after its last saved version, or version-integrity issues. Never write a final document from these. Show them and ask: **Run /pm-validate now (Recommended)** or **Stop**.
+  - **soft** (`can_run` stays true): PM input saved but not yet in the context (`pending-input`), or reference files not yet read (`unread-references`). Show them and ask: **Run /pm-validate now (Recommended)**, **Continue anyway** (the final will not contain that input), or **Stop**. For `unread-references`, suggest `/pm-research <Project>` first.
+  - On **Run /pm-validate now**, invoke the `pm-validate` skill for the project (its own confirmation still applies). Tell it it was started from `/pm-scope`, so it skips its "run /pm-scope?" question (you are already inside /pm-scope); then return here and re-run the gate. Never run `/pm-validate` without the PM's yes.
+  - No discrepancies: say so in one line and continue.
 - `scopes/` contains nothing except `<Project>_<stem>.md`. If there are other files, **stop** and ask the PM to move them.
 - If the project still has the old layout (`scopes/` holds the evidence document), stop and run `python3 .claude/pmkit/pm.py migrate <Project>`.
 - If `validation.summary.required_counts` shows partial or unanswered questions, tell the PM how many: they will appear in the **Open items** section. This is allowed; the document is written from what is supported.

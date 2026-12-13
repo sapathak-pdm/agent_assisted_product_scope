@@ -414,7 +414,7 @@ Reports required-for-stage and overall completion, completion by group, the top 
 *The evaluation report: required and overall completion, completion by template group, top blockers, and the trend across scope runs.*
 
 ### Step 8: `/pm-scope <Project> [--note "<emphasis>"]` (final step)
-> Run it after `/pm-validate`. It needs a validated document; it never reads the context or research. The validation does not have to be 100%: you decide when it is good enough. Questions that are still partial or unanswered appear in the final document's short *Open items* section, so you can ship a document that is honest about what is not settled yet.
+> Run it after `/pm-validate`. `/pm-validate` always ends by asking whether to run `/pm-scope`, and `/pm-scope` starts with a **validation gate**: it states the last validation (version, context, score) and checks for discrepancies. *Hard* ones block it (no validation, validation older than the latest context, validation hand-edited, version-integrity issues); *soft* ones warn (PM input saved but not yet in the context, reference files not yet read). It then offers to run `/pm-validate` first (recommended), to continue anyway (soft only), or to stop. Nothing runs without your yes. It needs a validated document; it never reads the context or research. The validation does not have to be 100%: you decide when it is good enough. Questions that are still partial or unanswered appear in the final document's short *Open items* section, so you can ship a document that is honest about what is not settled yet.
 
 1. The **scope-author** agent rewrites `validation/<Project>_<stem>_validation.md` in your voice (rules in `pm-voice-guide`): same template headings, plain claims instead of strength labels, no gap commentary, linked `[S#]` citations, a `## References` section, and one short **Open items** section for what is still unresolved.
 2. `pm.py final-check` enforces rewrite-only: the headings match, no *Needs PM input* or *Drafting notes*, no Strong/Moderate/Weak labels, and no new number, source or citation. It retries up to twice, then stops.
@@ -578,7 +578,7 @@ The skills call it for you. These are the commands you may want yourself:
 | `questions [<P>] [--type T] [--json]` | The question index parsed from the template (stable IDs such as `WHY-1.1`, `IDEA-1.1`) |
 | `pm-queue <P>` | Answers saved in the editor that are waiting for the next `/pm-validate` |
 | `serve <P> [--port 8765]` | The optional local editor server: validation editor at `/`, editable final page at `/final` |
-| `final-status <P>` | Can `/pm-scope` run? Validation and context versions, hand edits, stale flag (JSON) |
+| `final-status <P>` | Can `/pm-scope` run? Validation and context versions, hand edits, stale flag, and `discrepancies` (hard or soft: pending PM input, unread references, integrity) (JSON) |
 | `final-check <P>` | Guard on the final document against the validated document (headings, labels, new numbers or sources); exit 1 on errors |
 | `final-snapshot <P>` | Save the current final document as a version before it is overwritten |
 | `final-edit-record <P>` | Save the current `scopes/<P>_<stem>.md` (edited by hand) as the next final version; sources unchanged, no fact check. Also queues the changed sections as PM input and refreshes all reports |
