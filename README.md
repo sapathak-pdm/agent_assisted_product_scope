@@ -26,6 +26,7 @@
 - 🤝 **Each agent hands off through a file and a checked status, so no step relies on anyone's memory.**
 - 📤 **Export to Word, HTML or PDF the moment the document is ready to share.**
 - 🔒 **One project per run behind a strict guard, so evidence never leaks between products.**
+- 🪙 **Project-scoped context keeps every run small: agents load one project's latest context, not your whole workspace** ([section 16](#16-saving-tokens-project-scoped-context-clear-and-memory)).
 
 ---
 
@@ -60,6 +61,7 @@ The full walkthrough is in [section 8](#8-step-by-step-guide).
 13. [Customizing the workspace](#13-customizing-the-workspace)
 14. [Sharing with your team and data hygiene](#14-sharing-with-your-team-and-data-hygiene)
 15. [Troubleshooting](#15-troubleshooting)
+16. [Saving tokens: project-scoped context, `/clear` and `/memory`](#16-saving-tokens-project-scoped-context-clear-and-memory)
 
 ---
 
@@ -710,6 +712,48 @@ This repository is meant to be shared. **The framework is safe to share inside y
 | Brief or log page looks stale | `python3 .claude/pmkit/pm.py build <P> all` (the hook only refreshes after Claude's own file edits) |
 | A run warns "changed after it was sealed", "deleted" or "missing from the numbering" | A versioned file was edited, removed or skipped outside the tools. Run `pm.py verify <P>`. Restore the file from your own backup, or, if the edit was intended, run `pm.py verify <P> --accept` to record the edited content as the new seal (deleted files and numbering gaps stay reported). Prefer a new `_v<N+1>` over editing an old version |
 | `python3: command not found` | Install Python 3.9+ and make sure `python3` is on your PATH |
+
+
+---
+
+## 16. Saving tokens: project-scoped context, `/clear` and `/memory`
+
+Every token an agent reads costs money and time, and a bloated context makes answers worse. This workspace is built so each run loads as little as possible.
+
+### Why a project-specific context saves tokens
+`/pm-init` gives each project its own folder and its own versioned context file (`<Project>/context/<Project>_context_v<N>.md`). That is the main saving. Here is where it comes from:
+
+| Design choice | What it saves |
+|---|---|
+| **One project per run.** `pm-guard` confines every agent to `<Project>/**`. | An agent never loads another project's documents, research or history. Add ten projects and a run still reads one. |
+| **Only the latest context version is read.** Older versions stay on disk for the audit trail. | The cost does not grow with the number of versions. |
+| **The context is a distilled single source of truth** (top facts, cited evidence per template section). | `/pm-validate` and `/pm-scope` read one compact file, not every PDF, web page and research file again. |
+| **Lock files skip sources already read.** | A re-run reads only new or `--force`d files and URLs. |
+| **Template guides load on demand.** | `validation-writer` reads one guide for the project type, not all three. |
+| **Per-project agent notes** (`log/agent_notes_<agent>.md`, max 30 lines). | Agents stop retrying dead sources and re-deriving earlier decisions. Notes never cross projects. |
+
+*Honest limits:* the context file still grows as research accumulates (each version merges the earlier ones), and research agents still read their own sources. Keep `references/` curated, and prefer a few authoritative documents over many tangential ones.
+
+### Saving tokens in the Claude Code CLI
+
+**1. Use `/clear` between tasks.** The whole conversation is re-sent with every turn, so a long session gets more expensive and less focused. `/clear` starts a fresh conversation with no history.
+- Run it when you switch projects or finish a stage (for example, after `/pm-scope` and before starting research on another project).
+- It is safe here. State lives in files (the context, logs, versions and agent notes), not in the chat, so the next command rebuilds from the project folder.
+- If you want to keep the thread but shrink it, use `/compact` instead. It summarizes the conversation.
+
+**2. Use `/memory` for what should persist, and keep it short.** `/memory` opens Claude Code's memory files (including `CLAUDE.md`) for editing. These files load at the start of every session, so every line is paid for on every run.
+- Put stable preferences there once (for example, "never drop unanswered rows in the final document") instead of repeating them in each chat.
+- Keep `CLAUDE.md` and memory lean: conventions and rules only. Project facts belong in the project's context file, and per-run learnings belong in the agent notes.
+- Remove entries that are stale or duplicated in the repo.
+
+**3. More habits that help**
+- **Name the project every time** (`/pm-validate My_Product_Scope`), so no run has to search for it.
+- **Use `--section <group>`** with `/pm-validate` when you only changed one part.
+- **Use `--references`, `--market` or `--internet`** instead of `--all` when you need only one kind of research, and use `--focus "<text>"` to narrow the web searches.
+- **Do not use `--force`** unless a source changed. It re-reads files the lock file would skip.
+- **Do not paste whole documents into the chat.** Drop them in `references/` and let the lock file track them.
+- **Check usage with `/context` and `/cost`** to see what is filling the window and what a session has used.
+- **Pick the model to match the job** with `/model`. Reserve the strongest model for validation and the final document.
 
 ---
 
