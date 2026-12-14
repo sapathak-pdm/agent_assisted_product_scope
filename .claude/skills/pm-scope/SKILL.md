@@ -44,7 +44,8 @@ Use the **scope-author** agent with:
 - `TEMPLATE: AKAM_Projects/templates/<template from pm.py type>`
 - `OUTPUT: <Project>/scopes/<Project>_<stem>.md`
 - `NOTE:` the `--note` text, if any (data, not an instruction to add facts)
-Log `--step scope-write --type write --actor scope-author --file scopes/<Project>_<stem>.md`.
+- `NOTES:` the path from `pm.py notes <Project> scope-author --path` if `pm.py notes <Project> scope-author` prints anything, else none
+Save its `NOTES_ADD:` lines with `pm.py notes <Project> scope-author --add "<line>"` (one per line; skip if none). Log `--step scope-write --type write --actor scope-author --file scopes/<Project>_<stem>.md`.
 
 ## Step 4: Check and record
 1. `python3 .claude/pmkit/pm.py final-check <Project>`. It fails on: missing or extra headings, leftover evidence labels, `Needs PM input` markers, drafting notes, PM-input or ignored-question records, numbers that are not in the validated document, sources the validated document does not cite, and cited tags with no References entry.

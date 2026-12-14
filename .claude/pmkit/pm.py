@@ -40,6 +40,10 @@ Final document (PM voice, /pm-scope)
                                         diff the hand-edited final (or saved version N) against the last generated final version and
                                         queue each changed section as a section-edit in log/pm_input_pending.jsonl (next /pm-validate folds it in)
   final-record <Project> --run <RUN>    final-check, then version, seal, log/final_runs.jsonl, rebuild the final page and brief
+Agent notes (per-project memory, log/agent_notes_<agent>.md, max 30 lines, newest kept)
+  notes <Project> <agent> [--add "text" ...] [--path]
+                                        print the agent's notes (nothing if none); --add appends dated lines and drops the oldest
+                                        beyond the cap; --path prints the file path. Agents read it; the main session writes it
 Logging & reports
   new-run <tag>
   log <Project> --run R --skill S [--step X] --type T --status ok --summary "..." [--actor A] [--detail ..] [--file ..]
@@ -1501,6 +1505,38 @@ def build(project, what):
 
 
 # ---------------------------------------------------------------- CLI
+NOTE_AGENTS = ["research-reader", "market-researcher", "internet-researcher", "context-curator",
+               "validation-writer", "scope-author", "value-summarizer"]
+NOTES_CAP = 30
+
+
+def notes_path(project, agent):
+    return ROOT / project / "log" / f"agent_notes_{agent}.md"
+
+
+def notes_cmd(project, agent, add, show_path):
+    require(project)
+    if agent not in NOTE_AGENTS:
+        die(f"Unknown agent '{agent}'. Use one of: {', '.join(NOTE_AGENTS)}.")
+    p = notes_path(project, agent)
+    if show_path:
+        print(p.relative_to(ROOT))
+        return
+    lines = [l for l in p.read_text(encoding="utf-8").splitlines() if l.startswith("- ")] if p.exists() else []
+    if add:
+        today = dt.date.today().isoformat()
+        for t in add:
+            t = " ".join(t.split())
+            if t:
+                lines.append(f"- {today}: {t}")
+        lines = lines[-NOTES_CAP:]
+        (ROOT / project / "log").mkdir(exist_ok=True)
+        p.write_text(f"# Agent notes: {agent} ({project})\n_Project-only memory. Max {NOTES_CAP} lines; oldest dropped._\n\n"
+                     + "\n".join(lines) + "\n", encoding="utf-8")
+    if lines:
+        print("\n".join(lines))
+
+
 def main():
     ap = argparse.ArgumentParser(description="PM workspace toolkit")
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -1541,6 +1577,8 @@ def main():
     a.add_argument("--actor", default="main"); a.add_argument("--summary", required=True)
     a.add_argument("--detail", action="append", default=[]); a.add_argument("--file", action="append", default=[])
     a.add_argument("--ts", default=None); a.add_argument("--no-build", action="store_true")
+    a = sp.add_parser("notes"); a.add_argument("project"); a.add_argument("agent")
+    a.add_argument("--add", action="append", default=[]); a.add_argument("--path", action="store_true")
     a = sp.add_parser("build"); a.add_argument("project"); a.add_argument("what", choices=list(BUILDERS) + ["all"])
     sp.add_parser("hook-refresh")
     a = ap.parse_args()
@@ -1553,6 +1591,9 @@ def main():
                          "summary": "Project check passed" if r["ok"] else "Project check FAILED: " + "; ".join(r["errors"])})
         print(json.dumps(r, indent=2))
         sys.exit(0 if r["ok"] else 1)
+    if a.cmd == "notes":
+        notes_cmd(a.project, a.agent, a.add, a.path)
+        return
     if a.cmd == "verify":
         require(a.project)
         r = verify_versions(a.project, a.seal, a.accept)

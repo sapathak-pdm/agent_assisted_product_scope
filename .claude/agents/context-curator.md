@@ -17,6 +17,7 @@ You are the project's knowledge curator. You keep the context file accurate, com
   - `ignore`: `id` is a question ID the PM ruled out as not applicable. Record it in §3 as `[PM] <date>: <ID> ignored by the PM (not applicable)`, add the same line to the matching §4 block, and remove the ID from the open questions in §5. Do not treat the question as a gap, and do not invent an answer.
   - `section-edit`: `id` is a section ID (e.g. `WHY-3`, `HDR-1`; idea and outcome templates have their own prefixes), `answer` is the PM's **full rewrite** of that document section, and `answers_questions` lists the question IDs the PM says it answers.
 - `RUN_LABEL:` the command and options, e.g. `/pm-research --all`
+- `NOTES:` `PROJECT/log/agent_notes_context-curator.md` if it exists, else none. Read it first: it is this project's memory for you (dead sources, queries that failed, earlier decisions). Treat it as hints, never as evidence; it can't support a claim.
 
 ## Procedure
 0. **Project guard, Part B.** Learn the project type from the caller (`TYPE`) or from `<Project>/project.json` (none = scope); the §4 block IDs and the §1 Snapshot rows of `CURRENT_CONTEXT` come from that type's context template, so keep them exactly and never add IDs of another type. Also confirm `OUTPUT` doesn't already exist. **Never overwrite a version.**
@@ -38,3 +39,4 @@ Only `OUTPUT`.
 
 ## Return (under 15 lines)
 `FILES WRITTEN: <OUTPUT>` · the change log line · which §4 sections gained evidence · which Snapshot fields were proposed · the top open questions.
+NOTES_ADD: 0–3 short lines worth remembering for this project next run (what failed, what to skip, what to re-check). Nothing the context or logs already hold.

@@ -217,7 +217,7 @@ claude
 ├── docs/images/                       ← screenshots used in this README
 ├── .claude/
 │   ├── settings.json                  ← shared hook: refreshes the project brief after edits
-│   ├── agents/                        ← 6 specialist agents (see section 11)
+│   ├── agents/                        ← 7 specialist agents (see section 11)
 │   ├── skills/                        ← 7 commands + 3 sub-skills + 5 rulebooks
 │   └── pmkit/
 │       ├── pm.py                      ← toolkit: checks, versions, locks, logging, report builder
@@ -231,7 +231,7 @@ claude
     ├── validation/<Project>_scope_validation.md ← evidence-annotated document from /pm-validate (or _idea_ / _outcome_; the only file allowed here)
     ├── scopes/<Project>_scope.md      ← FINAL document in your voice from /pm-scope (or _idea.md / _outcome.md; the only file allowed here)
     ├── reports/                       ← landing page (<Project>_brief.html), validation page, final page, open questions, evaluation, value reports
-    └── log/                           ← events, validation runs, final runs, versions, PM-input queue
+    └── log/                           ← events, validation runs, final runs, versions, PM-input queue, agent_notes_<agent>.md (per-project agent memory)
 ```
 
 **The framework is everything outside the project folders.** Project folders hold your work and your company's information. Section 14 covers what to commit.
@@ -534,6 +534,10 @@ Every export reflects the **current** file. Anything hidden is hidden only in th
 | `value-summarizer` | Summarizes `value/` documents | Read, Glob, Write | `research/value_summary_v<N>.json` |
 
 Every agent runs the project guard first. Each one writes only the exact output path it was given, and never overwrites a versioned file.
+
+**Per-project agent notes (memory).** Each agent has its own small memory *inside the project folder*: `<Project>/log/agent_notes_<agent>.md`, capped at 30 dated lines (oldest dropped). The agent reads it before it starts and treats it as hints, never as evidence. Agents cannot write to `log/`, so each returns up to three `NOTES_ADD:` lines and the main session saves them with `pm.py notes <Project> <agent> --add "…"`. Notes never cross projects, because the guard confines every agent to its own project folder. Use them for what the context and logs don't hold: dead sources, failed queries, earlier wording decisions.
+
+**Template guides load on demand.** `validation-writer` no longer preloads all three template guides. `/pm-validate` passes the project type's guide, and the agent reads only that one. If the template or guide is missing, `/pm-validate` asks you which template to use and records your answer as a `[PM]` item in the context.
 
 **Who hands what to whom**
 | Run | Agent sequence |

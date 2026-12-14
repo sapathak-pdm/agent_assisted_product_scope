@@ -64,7 +64,7 @@ With more than one selected, launch their agents **in parallel** (one message, s
 
 ## Step 4: Auto-update the context (new version)
 1. `CUR=$(pm.py latest <Project> context)`, `NEW=$(pm.py next <Project> context)`
-2. Use the **context-curator** agent with `PROJECT`, `confirmed: yes`, `CURRENT_CONTEXT: $CUR`, `OUTPUT: $NEW`, `RESEARCH:` the version files written in *this* run, and `RUN_LABEL: /pm-research <options>`.
+2. Use the **context-curator** agent with `PROJECT`, `confirmed: yes`, `CURRENT_CONTEXT: $CUR`, `OUTPUT: $NEW`, `RESEARCH:` the version files written in *this* run, and `RUN_LABEL: /pm-research <options>`. Pass `NOTES:` (path from `pm.py notes <Project> context-curator --path`, only if `pm.py notes <Project> context-curator` prints anything) and afterwards save its `NOTES_ADD:` lines with `pm.py notes <Project> context-curator --add "<line>"`.
 3. Verify: `pm.py check <Project>` must pass, and its `context_version` must be the new one. If it fails, log `error/fail` and tell the PM. The previous version is still the latest valid one.
 4. Log `--step context-update --type version --status ok --summary "Context v<N+1> created" --file <NEW>`, with `--detail` lines copied from the new version's §7 Change log entry.
 

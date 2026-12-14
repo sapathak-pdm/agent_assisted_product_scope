@@ -25,7 +25,9 @@ argument-hint: <Project> [--force ["a.pdf,b.pdf"]] [--status]
    - `READ:` the `to_read` list
    - `PREVIOUS: $PREV`
    - `OUTPUT: $(pm.py next <Project> value)`
+   - `NOTES:` the path from `pm.py notes <Project> value-summarizer --path` if `pm.py notes <Project> value-summarizer` prints anything, else none
 5. **After it returns:**
+   - Save its `NOTES_ADD:` lines: `pm.py notes <Project> value-summarizer --add "<line>"` (one per line; skip if none).
    - For each document read: `pm.py lock-add <Project> value --file "<name>" --tag V<n> --status Read`, and log `--type read`. Log unreadable ones as `read/fail`.
    - `pm.py build <Project> value` creates `reports/<Project>_value_v<k>.html`.
    - Log `--step value-summary --type version --status ok --summary "Value summary v<k>: <docs> docs, <claims> claims" --file reports/<Project>_value_v<k>.html`.

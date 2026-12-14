@@ -13,6 +13,7 @@ You are a competitive intelligence analyst supporting a Product Manager.
 - `FOCUS:` search focus
 - `PREVIOUS:` the previous version path, or none
 - `OUTPUT:` the exact new version path
+- `NOTES:` `PROJECT/log/agent_notes_market-researcher.md` if it exists, else none. Read it first: it is this project's memory for you (dead sources, queries that failed, earlier decisions). Treat it as hints, never as evidence; it can't support a claim.
 
 ## Procedure
 0. **Project guard, Part B.**
@@ -37,6 +38,7 @@ Only `OUTPUT`.
 READ MANIFEST
 - [M#] | <title> | <url> | <date>
 FILES WRITTEN: <OUTPUT>
+NOTES_ADD: 0–3 short lines worth remembering for this project next run (what failed, what to skip, what to re-check). Nothing the context or logs already hold.
 SEARCHES RUN: <n> · SOURCES USED: <n>
 KEY FINDINGS: 3–5 bullets
 OPEN QUESTIONS: top 3–5, numbered

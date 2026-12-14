@@ -16,7 +16,7 @@ AKAM_Projects/
 │   ├── validation/  <Project>_<scope|idea|outcome>_validation.md   ← the evidence-annotated document (from /pm-validate); the ONLY file here
 │   ├── scopes/      <Project>_<scope|idea|outcome>.md   ← the FINAL document in the PM's voice (from /pm-scope); the ONLY file here
 │   ├── reports/     <Project>_brief.html (landing page, auto-updated, not versioned) · <Project>_<stem>.html (final document view, Word export) · <Project>_<stem>_validation.html (validation view/editor) · <Project>_<stem>_validation_status.html · <Project>_evaluation.html · <Project>_value_vN.html
-│   └── log/         events.jsonl · validation_runs.jsonl · final_runs.jsonl · <Project>_log.html · validation_versions/ · final_versions/ · versions.sha256.jsonl · pm_input_pending.jsonl (PM input from the validation editor and from edits to the final)
+│   └── log/         events.jsonl · validation_runs.jsonl · final_runs.jsonl · <Project>_log.html · validation_versions/ · final_versions/ · versions.sha256.jsonl · pm_input_pending.jsonl (PM input from the validation editor and from edits to the final) · agent_notes_<agent>.md (per-project agent memory, max 30 lines, written only via `pm.py notes`)
 └── .claude/
     ├── agents/   research-reader · market-researcher · internet-researcher · context-curator · validation-writer · scope-author · value-summarizer
     ├── skills/   commands:   pm-init · pm-research · pm-validate · pm-scope · pm-evaluate · pm-value · pm-log · pm-brief

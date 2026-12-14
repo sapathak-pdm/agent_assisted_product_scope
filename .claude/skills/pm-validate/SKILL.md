@@ -36,12 +36,13 @@ argument-hint: <Project> [--section <group>]
 "This run will: write `validation/<Project>_<stem>_validation.md` from `context/<Project>_context_v<N>.md` and update the status and evaluation reports." Wait for **yes**, and log it. If PM input is pending, add: "First, fold <n> saved PM answers into `<Project>_context_v<N+1>.md`."
 
 ## Step 2a: Fold in saved PM answers (only if pending)
-1. Use the **context-curator** with `CURRENT_CONTEXT` = latest, `OUTPUT` = `pm.py next <Project> context`, and `PM_INPUT:` the `items` from `pm-queue --json` (each has `kind`, `id`, `question`, `answer`, `section`). They are PM decisions, tagged `[PM]`. For `kind: section-edit`, `answer` is the PM's full rewrite of that scope section: carry its new or changed facts into the matching §4 block, keep any [S#]/[M#]/[W#] citations it contains, and tag the rest `[PM]`; `answers_questions` lists the question IDs the PM marked answered by it. For `kind: ignore`, the PM ruled the question out as not applicable: the curator records it as a `[PM]` decision and the writer leaves it out of the open list and the score.
+1. Use the **context-curator** (notes: Pass `NOTES:` (path from `pm.py notes <Project> context-curator --path`, only if `pm.py notes <Project> context-curator` prints anything) and afterwards save its `NOTES_ADD:` lines with `pm.py notes <Project> context-curator --add "<line>"`.) with `CURRENT_CONTEXT` = latest, `OUTPUT` = `pm.py next <Project> context`, and `PM_INPUT:` the `items` from `pm-queue --json` (each has `kind`, `id`, `question`, `answer`, `section`). They are PM decisions, tagged `[PM]`. For `kind: section-edit`, `answer` is the PM's full rewrite of that scope section: carry its new or changed facts into the matching §4 block, keep any [S#]/[M#]/[W#] citations it contains, and tag the rest `[PM]`; `answers_questions` lists the question IDs the PM marked answered by it. For `kind: ignore`, the PM ruled the question out as not applicable: the curator records it as a `[PM]` decision and the writer leaves it out of the open list and the score.
 2. Verify with `pm.py check <Project>` (it must show the new version), then run `pm.py pm-queue <Project> --applied v<N+1>`.
 3. Log `--step context-update --type version --status ok --summary "Context v<N+1> created from <n> saved PM answers" --file <new context>`.
 4. Draft from this new version in Step 3.
 
 ## Step 3: Draft (delegate)
+0. **Template check (before delegating).** Take `template` and `guide` from `pm.py type <Project>` and confirm both `templates/<template>` and `.claude/skills/<guide>/SKILL.md` exist. If either is missing, or the PM says a different template applies, do not guess: ask with AskUserQuestion which template to use (list the files in `templates/` and the `*-template-guide` skills that exist), record the answer as a `[PM]` item in the context (new version via context-curator) and in the log, and pass that choice as `TEMPLATE` and `GUIDE`. Only the chosen type's guide is loaded by the agent; the guides are not preloaded.
 1. `python3 .claude/pmkit/pm.py questions <Project> --json > AKAM_Projects/<Project>/log/.validation_questions.json`. This is the question index for the project's template (stable IDs such as `WHY-1.1` for scope; for idea and outcome the ID prefixes come from the template's own group headings).
 2. Use the **validation-writer** agent with:
    - `PROJECT`, `confirmed: yes`
@@ -51,8 +52,9 @@ argument-hint: <Project> [--section <group>]
    - `QUESTIONS: <Project>/log/.validation_questions.json`
    - `OUTPUT: <Project>/validation/<Project>_<stem>_validation.md`
    - `STATUS_OUTPUT: <Project>/log/.validation_status_pending.json`
+   - `NOTES:` the path from `pm.py notes <Project> validation-writer --path` if `pm.py notes <Project> validation-writer` prints anything, else none
    - `SECTION:` only if `--section` was given. Valid values are the group headings of the template (scope: Why, Who, What, How, When; idea and outcome: the `# ` headings of their template; `pm.py questions <Project>` lists them). Reject anything else.
-3. Log `--step scope-write --type write --actor validation-writer --file validation/<Project>_<stem>_validation.md`.
+3. Save its `NOTES_ADD:` lines with `pm.py notes <Project> validation-writer --add "<line>"` (one per line; skip if none). Log `--step scope-write --type write --actor validation-writer --file validation/<Project>_<stem>_validation.md`.
 
 ## Step 4: Record status + build reports
 ```bash

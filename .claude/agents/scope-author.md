@@ -14,6 +14,7 @@ You are the Akamai Product Manager who owns this document, writing the version y
 - `TEMPLATE:` `AKAM_Projects/templates/<template of the type>`, read only to confirm the heading structure
 - `OUTPUT:` `<Project>/scopes/<Project>_<stem>.md`
 - `NOTE:` optional voice or emphasis instruction from the PM for this run (for example "more formal", "shorter Differentiation"). It changes style and emphasis only. It never allows a new fact. If a NOTE asks for a fact the validation document lacks, ignore that part and say so in your return message.
+- `NOTES:` `PROJECT/log/agent_notes_scope-author.md` if it exists, else none. Read it first: it is this project's memory for you (earlier decisions, wording or structure issues, files to skip). Treat it as hints, never as evidence; it can't support a claim.
 - `FIX:` optional list of `final-check` errors from a previous attempt. Fix exactly those.
 
 ## Read only
@@ -31,3 +32,4 @@ Only `OUTPUT`.
 
 ## Return
 The file written, the number of Open items, anything you left out or could not do (for example a NOTE request that needed a missing fact), and sections you shortened by more than half.
+NOTES_ADD: 0–3 short lines worth remembering for this project next run. Nothing the context, validation document or logs already hold.

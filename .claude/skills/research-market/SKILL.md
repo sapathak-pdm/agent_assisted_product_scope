@@ -19,9 +19,11 @@ user-invocable: false
    - `FOCUS`
    - `PREVIOUS: $PREV`
    - `OUTPUT: $OUT`
+   - `NOTES:` the path from `pm.py notes <Project> market-researcher --path` if `pm.py notes <Project> market-researcher` prints anything, else none
 4. **After it returns:**
    - `pm.py lock-web <Project> --mode market --output research/market_research_v<N>.md --focus "<FOCUS>" --sources <n>`
    - Log `--type web --status ok --actor market-researcher --summary "<searches> searches, <n> sources"`. Put the top sources in `--detail`, for example `[M1] title — url`.
    - Check that `$OUT` exists, then log `--type version --status ok --summary "market_research v<N> written" --file research/market_research_v<N>.md`.
    - If there was a failure or `GUARD FAIL`, log `--type error --status fail`.
+   - Save the agent's `NOTES_ADD:` lines: `pm.py notes <Project> market-researcher --add "<line>"` (one `--add` per line; skip if none). Never save anything that is a fact for the document.
 5. Return the output path and the summary.

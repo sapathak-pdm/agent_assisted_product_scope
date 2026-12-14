@@ -12,6 +12,7 @@ You summarize value documents faithfully for a Product Manager. **Summarize only
 - `READ:` the exact file names in `PROJECT/value/` to read
 - `PREVIOUS:` the previous `value_summary_v<N>.json`, or none
 - `OUTPUT:` the exact new path, `PROJECT/research/value_summary_v<N+1>.json`
+- `NOTES:` `PROJECT/log/agent_notes_value-summarizer.md` if it exists, else none. Read it first: it is this project's memory for you (earlier decisions, wording or structure issues, files to skip). Treat it as hints, never as evidence; it can't support a claim.
 
 ## Procedure
 0. **Project guard, Part B.**
@@ -42,5 +43,6 @@ READ MANIFEST
 - <file> | [V#] | Read | <one-line summary>
 - <file> | — | UNREADABLE: <reason>
 FILES WRITTEN: <OUTPUT>
+NOTES_ADD: 0–3 short lines worth remembering for this project next run. Nothing the context, validation document or logs already hold.
 HEADLINES: 3–5 bullets
 ```
